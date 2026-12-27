@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KeyPath · Staff worklist</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --ink: #17202a; --muted: #5d6b7a; --line: #e3e7ec;
+    --accent: #2f5bd3; --accent-soft: #e9effc;
+    --high: #c0392b; --high-soft: #fbeceb; --mid: #b26a00; --mid-soft: #fdf3e1;
+    --low: #2e7d4f; --low-soft: #e8f4ec; --fact: #6a4fb3; --fact-soft: #f0ecfa;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+         color: var(--ink); background: var(--bg); }
+  header { background: var(--panel); border-bottom: 1px solid var(--line); padding: 14px 28px;
+           display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+  .brand { font-weight: 700; font-size: 18px; letter-spacing: .5px; }
+  .brand small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); letter-spacing: 0; }
+  nav { display: flex; gap: 4px; }
+  nav button { border: 0; background: none; padding: 8px 14px; border-radius: 8px; font: inherit;
+               color: var(--muted); cursor: pointer; }
+  nav button.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .spacer { flex: 1; }
+  .asof { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+  .asof input { font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; }
+  .asof button, .btn { font: inherit; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line);
+                       background: var(--panel); cursor: pointer; }
+  .pill { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+  main { padding: 22px 28px 60px; max-width: 1400px; margin: 0 auto; }
+  .banner { padding: 10px 14px; border-radius: var(--radius); margin-bottom: 16px; }
+  .banner.err { background: var(--high-soft); color: var(--high); }
+  .cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+  .card .k { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .4px; }
+  .card .v { font-size: 26px; font-weight: 650; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .card .s { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .toolbar { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; color: var(--muted); }
+  .toolbar select { font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; }
+  table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line);
+          border-radius: var(--radius); overflow: hidden; }
+  th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 10px 12px;
+       border-bottom: 1px solid var(--line); background: #fafbfc; white-space: nowrap; }
+  td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  tbody tr.click { cursor: pointer; }
+  tbody tr.click:hover { background: #f8faff; }
+  tbody tr.sel { background: var(--accent-soft); }
+  .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .b-high { background: var(--high-soft); color: var(--high); }
+  .b-mid { background: var(--mid-soft); color: var(--mid); }
+  .b-low { background: var(--low-soft); color: var(--low); }
+  .b-fact { background: var(--fact-soft); color: var(--fact); }
+  .b-neutral { background: #eef1f4; color: var(--muted); }
+  .risk { display: flex; align-items: center; gap: 8px; }
+  .risk .n { font-weight: 700; width: 28px; text-align: right; font-variant-numeric: tabular-nums; }
+  .bar { width: 60px; height: 6px; background: #edf0f3; border-radius: 3px; overflow: hidden; }
+  .bar i { display: block; height: 100%; }
+  /* detail drawer */
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(620px, 100%); background: var(--panel);
+            border-left: 1px solid var(--line); box-shadow: -8px 0 24px rgba(20,30,50,.08);
+            transform: translateX(100%); transition: transform .2s ease; overflow-y: auto; z-index: 10; }
+  .drawer.open { transform: none; }
+  .drawer .head { position: sticky; top: 0; background: var(--panel); padding: 16px 22px; border-bottom: 1px solid var(--line);
+                  display: flex; align-items: start; gap: 12px; }
+  .drawer .head h2 { margin: 0; font-size: 17px; }
+  .drawer .body { padding: 18px 22px 40px; }
+  .x { margin-left: auto; border: 0; background: none; font-size: 22px; line-height: 1; cursor: pointer; color: var(--muted); }
+  section.block { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 14px; }
+  section.block h3 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: .4px; color: var(--muted); }
+  .big { font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .row { display: flex; gap: 18px; align-items: baseline; flex-wrap: wrap; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip { padding: 3px 9px; border-radius: 6px; background: #eef1f4; font-size: 12px; }
+  .step { border-left: 3px solid var(--accent); padding: 4px 0 4px 10px; margin: 8px 0; }
+  .caution { background: var(--mid-soft); color: var(--mid); padding: 8px 10px; border-radius: 6px; margin-top: 8px; }
+  .approve { display: flex; gap: 8px; margin-top: 12px; align-items: center; }
+  .btn.ok { border-color: var(--low); color: var(--low); }
+  .btn.no { border-color: var(--high); color: var(--high); }
+  .roi { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 6px; }
+  .roi div { background: #fafbfc; border-radius: 6px; padding: 8px; }
+  .roi .k { font-size: 11px; color: var(--muted); }
+  .roi .v { font-weight: 650; font-variant-numeric: tabular-nums; }
+  details { margin-top: 10px; }
+  summary { cursor: pointer; color: var(--accent); }
+  .lineage td, .lineage th { padding: 6px 8px; font-size: 12px; }
+  .lineage { border-radius: 6px; margin-top: 8px; }
+  .ok-mark { color: var(--low); font-weight: 700; }
+  .no-mark { color: var(--high); font-weight: 700; }
+  .hero { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px;
+          margin-bottom: 16px; display: flex; gap: 18px; align-items: center; }
+  .hero .big { color: var(--low); }
+  .expand td { background: #fafbfc; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .hidden { display: none; }
+  footer { color: var(--muted); font-size: 12px; margin-top: 18px; }
+  @media (max-width: 1000px) { .cards { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><a href="/demo/" style="color:inherit;text-decoration:none">KeyPath</a><small>Retention Engine · Staff worklist · <a href="/demo/">← back to the walkthrough</a> · <a href="/demo/lab.html">live demo</a></small></div>
+  <nav>
+    <button id="tab-worklist" class="on" onclick="showTab('worklist')">Worklist</button>
+    <button id="tab-scenarios" onclick="showTab('scenarios')">KeyPath scenarios</button>
+  </nav>
+  <div class="spacer"></div>
+  <div class="asof" id="asof-box">
+    <label for="asof">As of</label>
+    <input type="date" id="asof">
+    <button onclick="shiftMonths(-1)" title="One month earlier">−1 mo</button>
+    <button onclick="shiftMonths(1)" title="One month later">+1 mo</button>
+  </div>
+  <span class="pill">Decision support only · every action waits for human approval</span>
+</header>
+
+<main>
+  <div id="error" class="banner err hidden"></div>
+
+  <div id="view-worklist">
+    <div class="cards" id="cards"></div>
+    <div class="toolbar">
+      <label>Property <select id="prop-filter" onchange="renderWorklist()"><option value="">All properties</option></select></label>
+      <label><input type="checkbox" id="attention" onchange="renderWorklist()"> Needs attention only (risk ≥ 50 or maintenance flagged)</label>
+      <span class="spacer"></span>
+      <span id="count" class="small"></span>
+    </div>
+    <table>
+      <thead><tr>
+        <th>Renewal risk</th><th>Lease</th><th>Property</th><th class="num">Days left</th>
+        <th>Maintenance</th><th>Recommended action</th><th class="num">Expected net value</th><th>Status</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <footer id="foot"></footer>
+  </div>
+
+  <div id="view-scenarios" class="hidden">
+    <div class="hero" id="scen-hero"></div>
+    <table>
+      <thead><tr>
+        <th>Scenario</th><th class="num">Days left</th><th class="num">Risk<br><span class="muted">KeyPath / ours</span></th>
+        <th class="num">Confidence<br><span class="muted">KeyPath / ours</span></th><th>Maintenance</th>
+        <th>Recommended action</th><th class="num">Net owner value</th><th>Match</th>
+      </tr></thead>
+      <tbody id="scen-rows"></tbody>
+    </table>
+    <footer id="scen-note"></footer>
+  </div>
+</main>
+
+<aside class="drawer" id="drawer">
+  <div class="head"><div><h2 id="d-title"></h2><div id="d-sub" class="muted small"></div></div>
+    <button class="x" onclick="closeDrawer()" aria-label="Close">×</button></div>
+  <div class="body" id="d-body"></div>
+</aside>
+
+<script>
+const state = { request: null, properties: {}, portfolio: null, decisions: {}, selected: null, scenarios: null };
+const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+const usd0 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const $ = id => document.getElementById(id);
+
+function riskClass(r) { return r >= 70 ? "high" : r >= 50 ? "mid" : "low"; }
+function riskColor(r) { return `var(--${riskClass(r)})`; }
+function riskCell(r, basis) {
+  return `<div class="risk"><span class="n" style="color:${riskColor(r)}">${r}</span>
+    <span class="bar"><i style="width:${r}%;background:${riskColor(r)}"></i></span>
+    ${basis === "fact" ? '<span class="badge b-fact">fact</span>' : ""}</div>`;
+}
+function maintBadge(level, issue) {
+  const cls = level === "high" ? "b-high" : level === "medium" ? "b-mid" : "b-neutral";
+  const label = level === "low" ? "low" : `${level}${issue ? " · " + (issue === "hvac" ? "HVAC" : issue) : ""}`;
+  return `<span class="badge ${cls}">${esc(label)}</span>`;
+}
+function statusBadge(leaseId) {
+  const d = state.decisions[leaseId];
+  if (d === "approved") return '<span class="badge b-low">Approved</span>';
+  if (d === "rejected") return '<span class="badge b-high">Rejected</span>';
+  return '<span class="badge b-neutral">Pending review</span>';
+}
+function propName(id) { const p = state.properties[id]; return p ? `${p.name}, ${p.city}` : id; }
+function money(v) { return v === null || v === undefined ? "—" : usd.format(v); }
+function multiple(v) { return v === null || v === undefined ? "n/a" : `${Number(v).toFixed(2)}×`; }
+
+async function api(path, body) {
+  const res = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(`${path}: ${res.status} ${typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail ?? data)}`);
+  return data;
+}
+function showError(msg) { const e = $("error"); e.textContent = msg; e.classList.toggle("hidden", !msg); }
+
+async function init() {
+  try {
+    const health = await api("/health");
+    if (!health.modelsLoaded) { showError(`Models are not loaded: ${health.detail || ""} Run \`python -m training.train\` and restart the API.`); return; }
+    const [req, props] = await Promise.all([api("/demo/portfolio.json"), api("/demo/properties.json")]);
+    state.request = req;
+    props.forEach(p => state.properties[p.property_id] = p);
+    const sel = $("prop-filter");
+    props.forEach(p => sel.insertAdjacentHTML("beforeend", `<option value="${esc(p.property_id)}">${esc(p.name)} (${esc(p.city)})</option>`));
+    $("asof").value = req.asOf;
+    $("asof").addEventListener("change", loadPortfolio);
+    await loadPortfolio();
+  } catch (e) { showError(e.message); }
+}
+
+async function loadPortfolio() {
+  try {
+    showError("");
+    state.portfolio = await api("/portfolio", { ...state.request, asOf: $("asof").value });
+    renderCards(); renderWorklist();
+    if (state.selected) openLease(state.selected, true);
+  } catch (e) { showError(e.message); }
+}
+
+function shiftMonths(n) {
+  const d = new Date($("asof").value + "T00:00:00");
+  d.setMonth(d.getMonth() + n);
+  const pad = x => String(x).padStart(2, "0");
+  $("asof").value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  loadPortfolio();
+}
+
+function renderCards() {
+  const p = state.portfolio, rows = p.leases, t = p.totals;
+  const likely = rows.filter(r => r.risk >= 50).length, high = rows.filter(r => r.risk >= 70).length;
+  const maint = rows.filter(r => r.maintenanceLevel !== "low").length;
+  const cards = [
+    ["Leases scored", rows.length, p.skipped.length ? `${p.skipped.length} not running on this date` : `across ${new Set(rows.map(r => r.propertyId)).size} properties`],
+    ["Likely to leave", likely, `risk ≥ 50 · ${high} at 70 or more`],
+    ["Maintenance flags", maint, "medium or high maintenance risk"],
+    ["Expected net owner value", usd0.format(t.combined.expectedNetOwnerValue), `retention ${usd0.format(t.retention.expectedNetOwnerValue)} · maintenance ${usd0.format(t.maintenance.expectedNetOwnerValue)}`],
+    ["ROI multiple", multiple(t.combined.roiMultiple), `on ${usd0.format(t.combined.interventionCost)} of actions`],
+  ];
+  $("cards").innerHTML = cards.map(([k, v, s]) => `<div class="card"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
+  $("foot").innerHTML = `ROI uses KeyPath's illustrative assumptions (<b>${esc(p.assumptionSetId)}</b>, formula ${esc(p.formulaVersion)}): they show what the assumptions imply, not measured results. Each avoided cost is counted once. Synthetic data; no real residents.`;
+}
+
+function renderWorklist() {
+  const prop = $("prop-filter").value, attention = $("attention").checked;
+  const rows = state.portfolio.leases.filter(r => (!prop || r.propertyId === prop) && (!attention || r.risk >= 50 || r.maintenanceLevel !== "low"));
+  $("count").textContent = `${rows.length} of ${state.portfolio.leases.length} leases · highest risk first`;
+  $("rows").innerHTML = rows.map(r => {
+    const net = Number(r.retentionNetValue) + Number(r.maintenanceNetValue ?? 0);
+    return `<tr class="click ${state.selected === r.leaseId ? "sel" : ""}" onclick="openLease('${esc(r.leaseId)}')">
+      <td>${riskCell(r.risk, r.basis)}</td>
+      <td><b>${esc(r.leaseId)}</b><div class="muted small">${esc(r.unitId)}</div></td>
+      <td>${esc(propName(r.propertyId))}</td>
+      <td class="num">${r.daysRemaining}</td>
+      <td>${maintBadge(r.maintenanceLevel, r.maintenanceIssue)}</td>
+      <td>${esc(r.actionText)}${r.caution ? '<div class="small" style="color:var(--mid)">⚠ low confidence</div>' : ""}</td>
+      <td class="num">${net ? usd.format(net) : '<span class="muted">—</span>'}</td>
+      <td>${statusBadge(r.leaseId)}</td></tr>`;
+  }).join("");
+}
+
+async function openLease(leaseId, refresh) {
+  state.selected = leaseId;
+  if (!refresh) renderWorklist();
+  const item = state.request.leases.find(i => i.lease.lease_id === leaseId);
+  try {
+    const s = await api("/score", { asOf: $("asof").value, assumptionSetId: state.request.assumptionSetId, ...item });
+    renderDetail(s, item);
+    $("drawer").classList.add("open");
+  } catch (e) {
+    if (refresh) { closeDrawer(); return; }  // the lease is no longer running on the new date
+    showError(e.message);
+  }
+}
+function closeDrawer() { $("drawer").classList.remove("open"); state.selected = null; if (state.portfolio) renderWorklist(); }
+
+function decide(leaseId, d) { state.decisions[leaseId] = d; renderWorklist(); openLease(leaseId, true); }
+
+function roiBlock(title, v) {
+  if (!v) return "";
+  const facts = v.assumptionsUsed.map(a => `<tr><td>${esc(a.name.replaceAll("_", " "))}</td><td class="num">${esc(a.value)}</td>
+    <td class="muted">${esc(a.unit)}</td><td>${a.isAssumption ? '<span class="badge b-neutral">assumption</span>' : '<span class="badge b-low">fact</span>'}</td>
+    <td class="muted">${esc(a.source.replaceAll("_", " "))}</td></tr>`).join("");
+  const steps = v.lineage.map(l => `<tr><td>${esc(l.metric.replaceAll("_", " "))}</td><td class="muted">${esc(l.formula)}</td><td><code>${esc(l.calculation)}</code></td></tr>`).join("");
+  return `<div style="margin-top:10px"><b>${title}</b> <span class="muted small">${esc(v.action || "no action modeled")}</span>
+    <div class="roi">
+      <div><div class="k">Expected value</div><div class="v">${money(v.expectedGrossValue)}</div></div>
+      <div><div class="k">Cost</div><div class="v">${money(v.interventionCost)}</div></div>
+      <div><div class="k">Net owner value</div><div class="v">${money(v.expectedNetOwnerValue)}</div></div>
+      <div><div class="k">ROI multiple</div><div class="v">${multiple(v.roiMultiple)}</div></div>
+    </div>
+    ${v.roiMultipleNote ? `<div class="muted small" style="margin-top:4px">${esc(v.roiMultipleNote)}</div>` : ""}
+    <details><summary>How we got this number</summary>
+      <table class="lineage"><thead><tr><th>Step</th><th>Formula</th><th>Calculation</th></tr></thead><tbody>${steps}</tbody></table>
+      <table class="lineage"><thead><tr><th>Input</th><th class="num">Value</th><th>Unit</th><th></th><th>Source</th></tr></thead><tbody>${facts}</tbody></table>
+    </details></div>`;
+}
+
+function renderDetail(s, item) {
+  const lease = item.lease, r = s.renewal, m = s.maintenance, a = s.action;
+  $("d-title").textContent = `${s.leaseId} · ${s.unitId}`;
+  $("d-sub").innerHTML = `${esc(propName(s.propertyId))} · rent ${usd.format(lease.monthly_rent)}/mo · lease ends ${esc(lease.end_date)} (${s.daysRemaining} days)`;
+  const decision = state.decisions[s.leaseId];
+  $("d-body").innerHTML = `
+    <section class="block"><h3>Renewal risk</h3>
+      <div class="row"><span class="big" style="color:${riskColor(r.risk)}">${r.risk}</span>
+        <span>chance of not renewing, out of 100</span>
+        <span class="muted">confidence ${r.confidence === null ? "n/a" : r.confidence.toFixed(2)}</span>
+        ${r.basis === "fact" ? '<span class="badge b-fact">known fact, not a prediction</span>' : '<span class="badge b-neutral">model</span>'}</div>
+      <div class="chips">${r.reasons.map(x => `<span class="chip">${esc(x)}</span>`).join("")}</div>
+    </section>
+    <section class="block"><h3>Maintenance risk</h3>
+      <div class="row">${maintBadge(m.level, m.issue)} ${m.requestId ? `<span class="muted small">request ${esc(m.requestId)}</span>` : ""}</div>
+      ${m.reasons.length ? `<div class="chips">${m.reasons.map(x => `<span class="chip">${esc(x)}</span>`).join("")}</div>` : '<div class="muted small" style="margin-top:6px">No open request that needs action.</div>'}
+    </section>
+    <section class="block"><h3>Recommended action</h3>
+      ${a.steps.map(st => `<div class="step"><b>${esc(st.text)}</b>
+        <div class="small muted">${st.kind} · cost ${usd.format(st.cost)}${st.reward ? ` · includes ${usd.format(st.reward)} reward` : ""}${st.why.length ? " · because " + st.why.map(esc).join(", ") : ""}</div></div>`).join("")}
+      ${a.caution ? `<div class="caution">⚠ ${esc(a.caution)}</div>` : ""}
+      <div class="approve">
+        ${decision ? `<span>${statusBadge(s.leaseId)}</span><button class="btn" onclick="decide('${esc(s.leaseId)}', undefined)">Undo</button>`
+          : `<button class="btn ok" onclick="decide('${esc(s.leaseId)}', 'approved')">Approve</button>
+             <button class="btn no" onclick="decide('${esc(s.leaseId)}', 'rejected')">Reject</button>`}
+        <span class="muted small">Kept on this screen only; nothing is sent to any system.</span>
+      </div>
+    </section>
+    <section class="block"><h3>Expected owner value</h3>
+      <div class="muted small">KeyPath's illustrative assumptions (${esc(a.assumptionSetId)}). Retention and maintenance are kept apart so no saving is counted twice.</div>
+      ${roiBlock("Retention", s.roi.retention)}
+      ${roiBlock("Maintenance", s.roi.maintenance)}
+    </section>`;
+}
+
+/* KeyPath scenarios */
+async function loadScenarios() {
+  if (state.scenarios) return;
+  try {
+    state.scenarios = await api("/scenarios");
+    renderScenarios();
+  } catch (e) { showError(e.message); }
+}
+function mark(ok) { return ok ? '<span class="ok-mark">✓</span>' : '<span class="no-mark">✗</span>'; }
+function renderScenarios() {
+  const d = state.scenarios;
+  $("scen-hero").innerHTML = `<span class="big">${d.matched}/${d.total}</span>
+    <div><b>KeyPath scenarios match</b> on recommended action, its cost, maintenance level and owner ROI.
+    <div class="muted small">KeyPath's 10 synthetic scenarios, scored by our trained models. Click a row for the details.</div></div>`;
+  $("scen-rows").innerHTML = d.scenarios.map(s => {
+    const e = s.expected, a = s.actual;
+    const net = a.retention.net + a.maintenance.net, eNet = e.retention.net + e.maintenance.net;
+    return `<tr class="click" onclick="document.getElementById('x-${s.id}').classList.toggle('hidden')">
+      <td><b>${s.id}</b> ${esc(s.name)}</td>
+      <td class="num">${s.inputs.leaseDaysRemaining}</td>
+      <td class="num">${e.risk} / <b style="color:${riskColor(a.risk)}">${a.risk}</b>${a.basis === "fact" ? ' <span class="badge b-fact">fact</span>' : ""}</td>
+      <td class="num">${e.confidence.toFixed(2)} / ${a.confidence === null ? "n/a" : a.confidence.toFixed(2)}</td>
+      <td>${maintBadge(a.maintenanceLevel)} ${mark(s.checks.maintenanceLevel)}</td>
+      <td>${esc(a.action)} <span class="muted">(${usd0.format(a.interventionCost)})</span> ${mark(s.checks.action)}</td>
+      <td class="num">${usd.format(net)} ${mark(s.checks.roi)}${net !== eNet ? `<div class="small muted">KeyPath ${usd.format(eNet)}</div>` : ""}</td>
+      <td>${s.match ? '<span class="badge b-low">match</span>' : '<span class="badge b-high">differs</span>'}</td></tr>
+      <tr class="expand hidden" id="x-${s.id}"><td colspan="8"><div class="two">
+        <div><b>KeyPath expects</b><div class="small">${esc(e.action)} · ${usd0.format(e.interventionCost)}</div>
+          <div class="chips">${e.reasons.map(x => `<span class="chip">${esc(x)}</span>`).join("")}</div></div>
+        <div><b>Ours</b> <span class="small muted">${a.roiMultiple === null ? "no ROI multiple (no action modeled)" : "ROI " + multiple(a.roiMultiple)}</span>
+          <div class="small">${esc(a.action)} · ${usd0.format(a.interventionCost)}</div>
+          <div class="chips">${a.reasons.map(x => `<span class="chip">${esc(x)}</span>`).join("")}</div></div>
+      </div><div class="small muted" style="margin-top:8px">Inputs: ${Object.entries(s.inputs).map(([k, v]) => `${esc(k.replace(/([A-Z]|\d+)/g, " $1").toLowerCase())} ${esc(v)}`).join(" · ")}</div></td></tr>`;
+  }).join("");
+  $("scen-note").textContent = d.note;
+}
+
+function showTab(name) {
+  for (const t of ["worklist", "scenarios"]) {
+    $("view-" + t).classList.toggle("hidden", t !== name);
+    $("tab-" + t).classList.toggle("on", t === name);
+  }
+  $("asof-box").style.visibility = name === "worklist" ? "visible" : "hidden";
+  if (name === "scenarios") { closeDrawer(); loadScenarios(); }
+}
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeDrawer(); });
+init();
+</script>
+</body>
+</html>

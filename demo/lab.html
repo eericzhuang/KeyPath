@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KeyPath · Live demo</title>
+<style>
+  :root {
+    --bg: #f5f6f8; --panel: #ffffff; --ink: #111827; --ink-2: #374151; --muted: #6b7280; --line: #e5e7eb;
+    --accent: #2b59c3; --accent-soft: #eef2fb;
+    --high: #b42318; --high-soft: #fef3f2; --mid: #b54708; --mid-soft: #fffaeb;
+    --low: #067647; --low-soft: #ecfdf3; --fact: #5925dc; --fact-soft: #f4f3ff;
+    --shadow: 0 1px 2px rgba(16, 24, 40, .05);
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font: 14px/1.5 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+         color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  button { font: inherit; }
+  .hidden { display: none !important; }
+
+  /* header */
+  header { background: var(--panel); border-bottom: 1px solid var(--line); height: 60px; padding: 0 28px;
+           display: flex; align-items: center; gap: 28px; position: sticky; top: 0; z-index: 5; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; letter-spacing: .2px; color: var(--ink); }
+  .brand:hover { text-decoration: none; }
+  .brand .mark { width: 26px; height: 26px; border-radius: 7px; background: var(--accent); color: #fff; display: grid;
+                 place-items: center; font-size: 13px; font-weight: 800; }
+  .brand .sub { font-weight: 500; color: var(--muted); }
+  header nav { display: flex; gap: 20px; font-size: 13px; }
+  header nav a { color: var(--muted); }
+  header nav a:hover { color: var(--ink); text-decoration: none; }
+  .spacer { flex: 1; }
+  .status { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+  .status i { width: 8px; height: 8px; border-radius: 50%; background: #d0d5dd; }
+  .status.ok i { background: #12b76a; } .status.bad i { background: #f04438; }
+
+  /* layout */
+  .app { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 24px; max-width: 1360px;
+         margin: 0 auto; padding: 24px 28px 64px; }
+  @media (max-width: 960px) { .app { grid-template-columns: 1fr; } .residents { max-height: 320px; } .side { position: static; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .eyebrow { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; }
+  .muted { color: var(--muted); }
+  .error { background: var(--high-soft); color: var(--high); border: 1px solid #fecdca; border-radius: 10px;
+           padding: 10px 14px; margin-bottom: 16px; font-size: 13px; }
+
+  /* resident list */
+  .side { position: sticky; top: 84px; align-self: start; }
+  .side .head { padding: 16px 18px 12px; border-bottom: 1px solid var(--line); }
+  .side .head h2 { margin: 2px 0 0; font-size: 15px; }
+  .side .head p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+  .residents { max-height: calc(100vh - 200px); overflow-y: auto; padding: 6px; }
+  .res { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border: 0; background: none;
+         border-radius: 8px; cursor: pointer; text-align: left; color: inherit; }
+  .res:hover { background: #f9fafb; }
+  .res.on { background: var(--accent-soft); }
+  .res .who { flex: 1; min-width: 0; }
+  .res .who b { display: block; font-size: 13px; font-weight: 600; }
+  .res .who span { display: block; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .score { min-width: 38px; text-align: center; font-weight: 700; font-size: 13px; padding: 3px 0; border-radius: 6px;
+           font-variant-numeric: tabular-nums; }
+  .s-high { background: var(--high-soft); color: var(--high); }
+  .s-mid { background: var(--mid-soft); color: var(--mid); }
+  .s-low { background: var(--low-soft); color: var(--low); }
+
+  /* resident detail */
+  .title { display: flex; align-items: flex-end; gap: 16px; margin-bottom: 18px; flex-wrap: wrap; }
+  .title h1 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -.2px; }
+  .title p { margin: 4px 0 0; color: var(--muted); }
+  .datebox { margin-left: auto; text-align: right; font-size: 13px; color: var(--muted); }
+  .datebox b { color: var(--ink); font-size: 15px; }
+  .datebox a { display: block; font-size: 12px; }
+
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+  @media (max-width: 1100px) { .cards { grid-template-columns: 1fr; } }
+  .card { padding: 18px 20px; }
+  .card .top { display: flex; align-items: center; justify-content: space-between; }
+  .big { font-size: 34px; font-weight: 700; letter-spacing: -.5px; line-height: 1.15; margin-top: 10px; font-variant-numeric: tabular-nums; }
+  .big small { font-size: 15px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+  .big.text { font-size: 26px; }
+  .was { font-size: 13px; color: var(--muted); margin-top: 2px; min-height: 20px; }
+  .was .chg { font-weight: 600; color: var(--accent); }
+  .meter { height: 6px; background: #f2f4f7; border-radius: 3px; overflow: hidden; margin-top: 12px; }
+  .meter i { display: block; height: 100%; border-radius: 3px; transition: width .3s ease; }
+  .card .foot { font-size: 12px; color: var(--muted); margin-top: 10px; }
+  .tag { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; }
+  .t-high { background: var(--high-soft); color: var(--high); }
+  .t-mid { background: var(--mid-soft); color: var(--mid); }
+  .t-low { background: var(--low-soft); color: var(--low); }
+  .t-fact { background: var(--fact-soft); color: var(--fact); }
+
+  .section { padding: 18px 20px; margin-bottom: 16px; }
+  .section h3 { margin: 0 0 12px; font-size: 15px; font-weight: 600; }
+  .section h3 .note { font-size: 12px; font-weight: 400; color: var(--muted); margin-left: 6px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .two .section { margin-bottom: 16px; }
+  @media (max-width: 1100px) { .two { grid-template-columns: 1fr; } }
+  .reasons { margin: 0; padding: 0; list-style: none; }
+  .reasons li { display: flex; gap: 10px; padding: 7px 0; border-top: 1px solid #f2f4f7; color: var(--ink-2); }
+  .reasons li:first-child { border-top: 0; padding-top: 0; }
+  .reasons li::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); margin-top: 8px; flex: none; }
+  .reasons li.m::before { background: var(--mid); }
+
+  .action b { font-size: 15px; display: block; }
+  .action span { font-size: 13px; color: var(--muted); }
+  .caution { margin-top: 8px; font-size: 13px; color: var(--mid); }
+  .decide { display: flex; gap: 8px; margin-top: 14px; align-items: center; flex-wrap: wrap; }
+  .btn { border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 8px 14px; cursor: pointer;
+         font-weight: 600; font-size: 13px; color: var(--ink-2); box-shadow: var(--shadow); }
+  .btn:hover { background: #f9fafb; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { background: #244ca8; }
+  .decided { font-size: 13px; font-weight: 600; }
+
+  .whatifs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .whatif { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 7px 14px; cursor: pointer;
+            font-size: 13px; font-weight: 500; color: var(--ink-2); display: inline-flex; align-items: center; gap: 7px; }
+  .whatif:hover { border-color: #c5cbd3; }
+  .whatif[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .summary { margin-top: 12px; font-size: 13px; color: var(--ink-2); background: var(--accent-soft); border-radius: 8px; padding: 10px 12px; }
+
+  svg text { font: 11px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: var(--muted); }
+  svg .pt { cursor: pointer; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+
+  details.explain summary { cursor: pointer; font-weight: 600; font-size: 15px; list-style: none; display: flex; align-items: center; gap: 8px; }
+  details.explain summary::-webkit-details-marker { display: none; }
+  details.explain summary::before { content: "›"; font-size: 18px; color: var(--muted); transition: transform .15s; display: inline-block; width: 10px; }
+  details.explain[open] summary::before { transform: rotate(90deg); }
+  .prose { color: var(--ink-2); margin: 12px 0 0; }
+  .prose b { color: var(--ink); }
+  .lift { display: grid; grid-template-columns: 220px 1fr 56px; gap: 14px; align-items: center; margin-top: 16px;
+          padding-top: 16px; border-top: 1px solid var(--line); }
+  .lift label { font-weight: 600; font-size: 13px; }
+  .lift label small { display: block; font-weight: 400; color: var(--muted); }
+  .lift output { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .fine { font-size: 12px; color: var(--muted); margin-top: 12px; }
+  .loading .cards, .loading .two, .loading #summary, .loading #timeline { opacity: .55; transition: opacity .15s; }
+
+  /* timeline */
+  .tl { list-style: none; margin: 0; padding: 0; position: relative; }
+  .tl::before { content: ""; position: absolute; left: 111px; top: 6px; bottom: 6px; width: 2px; background: #eaecf0; }
+  .tl li { display: grid; grid-template-columns: 96px 32px 1fr; align-items: baseline; padding: 6px 0; }
+  .tl .when { font-size: 12px; color: var(--muted); text-align: right; padding-right: 10px; font-variant-numeric: tabular-nums; }
+  .tl .dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #d0d5dd;
+             justify-self: center; position: relative; top: 1px; }
+  .tl .text { color: var(--ink-2); }
+  .tl .text small { color: var(--muted); margin-left: 6px; }
+  .tl li.whatif-ev { background: var(--accent-soft); border-radius: 8px; }
+  .pill { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; margin-left: 6px;
+          background: var(--accent); color: #fff; vertical-align: 1px; }
+  .pill.grey { background: #f2f4f7; color: var(--muted); }
+  .d-good { background: var(--low); } .d-warn { background: #f79009; } .d-bad { background: var(--high); }
+  .d-info { background: var(--accent); } .d-fact { background: var(--fact); } .d-quiet { background: #98a2b3; }
+  .tl-foot { display: flex; align-items: center; gap: 12px; margin-top: 10px; font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="/demo/" title="KeyPath Resident Retention &amp; NOI Intelligence Engine"><span class="mark">K</span>KeyPath <span class="sub">Retention Engine · Live demo</span></a>
+  <nav>
+    <a href="/demo/">Walkthrough</a>
+    <a href="/demo/worklist.html">Staff worklist</a>
+    <a href="/docs">API docs</a>
+  </nav>
+  <div class="spacer"></div>
+  <div class="status" id="status"><i></i><span>Connecting…</span></div>
+</header>
+
+<div class="app">
+  <aside class="side panel">
+    <div class="head">
+      <div class="eyebrow">Residents</div>
+      <h2>Ranked by renewal risk</h2>
+      <p id="list-sub"></p>
+    </div>
+    <div class="residents" id="residents"></div>
+  </aside>
+
+  <main id="main">
+    <div id="error" class="error hidden"></div>
+
+    <div class="title">
+      <div>
+        <div class="eyebrow" id="where"></div>
+        <h1 id="who">Loading…</h1>
+        <p id="lease-line"></p>
+      </div>
+      <div class="datebox">Viewing as of<br><b id="asof"></b><a href="#" id="back-today" class="hidden">Back to the demo date</a></div>
+    </div>
+
+    <div class="cards">
+      <div class="card panel">
+        <div class="top"><span class="eyebrow">Renewal risk</span><span id="risk-tag"></span></div>
+        <div class="big" id="risk"></div>
+        <div class="was" id="risk-was"></div>
+        <div class="meter"><i id="risk-meter"></i></div>
+        <div class="foot" id="risk-foot"></div>
+      </div>
+      <div class="card panel">
+        <div class="top"><span class="eyebrow">Maintenance</span><span id="maint-tag"></span></div>
+        <div class="big text" id="maint"></div>
+        <div class="was" id="maint-was"></div>
+        <div class="foot" id="maint-foot"></div>
+      </div>
+      <div class="card panel">
+        <div class="top"><span class="eyebrow">Expected value to owner</span></div>
+        <div class="big" id="value"></div>
+        <div class="was" id="value-was"></div>
+        <div class="foot" id="value-foot"></div>
+      </div>
+    </div>
+
+    <div class="two">
+      <div class="section panel">
+        <h3>Why</h3>
+        <ul class="reasons" id="reasons"></ul>
+      </div>
+      <div class="section panel">
+        <h3>Suggested next step</h3>
+        <div class="action"><b id="action"></b><span id="action-cost"></span></div>
+        <div class="caution hidden" id="caution"></div>
+        <div class="decide" id="decide"></div>
+      </div>
+    </div>
+
+    <div class="section panel">
+      <h3>What if…? <span class="note">Click to add an event just before this date; click again to remove it.</span></h3>
+      <div class="whatifs" id="whatifs">
+        <button class="whatif" data-w="notice" aria-pressed="false">Gives notice to move out</button>
+        <button class="whatif" data-w="signed" aria-pressed="false">Signs the renewal</button>
+        <button class="whatif" data-w="miss" aria-pressed="false">Misses a rent payment</button>
+        <button class="whatif" data-w="repair" aria-pressed="false">Reports a repeat heating problem</button>
+      </div>
+      <div class="summary hidden" id="summary"></div>
+    </div>
+
+    <div class="section panel">
+      <h3>Risk over the lease <span class="note">From the resident's real history. Click a point to view that date.</span></h3>
+      <div id="chart"></div>
+    </div>
+
+    <div class="section panel">
+      <details class="explain" id="explain">
+        <summary>How is the value calculated?</summary>
+        <div id="explain-body"></div>
+      </details>
+    </div>
+
+    <div class="section panel">
+      <h3>Timeline <span class="note">What the model can see on this date, newest first. Monthly rent charges are left out.</span></h3>
+      <div id="timeline"></div>
+    </div>
+  </main>
+</div>
+
+<script>
+// ---------------------------------------------------------------- helpers
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const usd = v => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(v);
+const pct = v => `${Math.round(v * 100)}%`;
+const DAY = 86400000;
+const toDate = s => new Date(s + "T00:00:00Z");
+const iso = d => d.toISOString().slice(0, 10);
+const addDays = (s, n) => iso(new Date(toDate(s).getTime() + n * DAY));
+const nice = s => toDate(s).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+const band = r => r >= 70 ? "high" : r >= 50 ? "mid" : "low";
+const BAND = { high: "High", mid: "Elevated", low: "Low" };
+const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+const unitName = id => `Unit ${parseInt(id.replace(/\D/g, ""), 10)}`;
+const issueName = c => c === "hvac" ? "Heating & cooling" : cap(c);
+const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+
+async function api(method, path, body) {
+  const r = await fetch(path, { method, headers: body ? { "Content-Type": "application/json" } : {},
+                                body: body ? JSON.stringify(body) : undefined });
+  const data = await r.json().catch(() => null);
+  if (!r.ok) {
+    const d = data?.detail;
+    throw new Error(Array.isArray(d) ? d.map(x => x.msg).join("; ") : (d || `HTTP ${r.status}`));
+  }
+  return data;
+}
+function showError(msg) { $("error").textContent = msg || ""; $("error").classList.toggle("hidden", !msg); }
+
+// ---------------------------------------------------------------- state
+// One resident at a time. What-ifs are toggles, rebuilt for whatever date is viewed;
+// nothing leaves the browser except the score requests, and nothing is saved.
+const S = { seed: null, items: {}, props: {}, rows: [], leaseId: null, asOf: null,
+            whatifs: new Set(), decisions: {}, seq: 0, score: null, base: null };
+const item = () => S.items[S.leaseId];
+const where = it => { const p = S.props[it.unit.property_id]; return p ? `${p.name} · ${p.city}, ${p.state}` : it.unit.property_id; };
+
+// ---------------------------------------------------------------- start
+async function init() {
+  try {
+    const h = await api("GET", "/health");
+    $("status").className = "status " + (h.modelsLoaded ? "ok" : "bad");
+    $("status").querySelector("span").textContent = h.modelsLoaded ? "Models loaded" : "Models not loaded";
+    if (!h.modelsLoaded) {
+      showError(`Scoring is unavailable: ${h.detail || "the models are not loaded"}. Run python -m training.train, then restart the server.`);
+      return;
+    }
+  } catch {
+    $("status").className = "status bad"; $("status").querySelector("span").textContent = "API unreachable";
+    showError("Can't reach the API. Start it with: uvicorn app.main:app");
+    return;
+  }
+  const [seed, props] = await Promise.all([fetch("/demo/portfolio.json").then(r => r.json()),
+                                           fetch("/demo/properties.json").then(r => r.json())]);
+  S.seed = seed;
+  props.forEach(p => S.props[p.property_id] = p);
+  seed.leases.forEach(it => S.items[it.lease.lease_id] = it);
+
+  const portfolio = await api("POST", "/portfolio", seed);
+  S.rows = portfolio.leases;
+  $("list-sub").textContent = `${S.rows.length} residents on ${nice(seed.asOf)} · ${S.rows.filter(r => r.risk >= 50).length} likely to leave`;
+  $("residents").innerHTML = S.rows.map(r => {
+    const it = S.items[r.leaseId];
+    const notes = [`${r.daysRemaining} days left`];
+    if (r.basis === "fact") notes.push(r.risk < 50 ? "renewed" : "gave notice");
+    if (r.maintenanceLevel !== "low") notes.push("repair flagged");
+    return `<button class="res" data-lease="${r.leaseId}">
+      <span class="score s-${band(r.risk)}">${r.risk}</span>
+      <span class="who"><b>${esc(unitName(it.unit.unit_id))} · ${esc(S.props[it.unit.property_id]?.name || "")}</b>
+        <span>${esc(notes.join(" · "))}</span></span>
+    </button>`;
+  }).join("");
+  const q = new URLSearchParams(location.search), wanted = q.get("lease");
+  select(wanted && S.items[wanted] ? wanted : S.rows[0].leaseId, q.get("asOf"));
+}
+$("residents").addEventListener("click", e => { const b = e.target.closest(".res"); if (b) select(b.dataset.lease); });
+
+function select(leaseId, asOf) {
+  const l = S.items[leaseId].lease;
+  S.timelineAll = false;
+  S.leaseId = leaseId; S.whatifs = new Set();
+  S.asOf = asOf && asOf >= l.start_date && asOf <= addDays(l.end_date, 1) ? asOf : S.seed.asOf;
+  document.querySelectorAll(".res").forEach(b => b.classList.toggle("on", b.dataset.lease === leaseId));
+  $("explain").open = false;
+  refresh(true);
+}
+
+// ---------------------------------------------------------------- what-ifs
+function whatifEvents() {
+  const it = item(), l = it.lease, before = `${addDays(S.asOf, -1)}T10:00:00`;
+  const ev = (type, payload, ts = before) => ({ event_id: `demo_${type}_${++S.seq}`, event_type: type, event_timestamp: ts,
+    resident_id: l.resident_id, property_id: it.unit.property_id, unit_id: it.unit.unit_id, lease_id: l.lease_id, payload });
+  const added = [], hidden = new Set(), notes = [];
+  if (S.whatifs.has("notice")) added.push(ev("notice_given", { expected_move_out_date: l.end_date }));
+  if (S.whatifs.has("signed")) added.push(ev("renewal_signed", { new_rent: l.monthly_rent, new_lease_end_date: addDays(l.end_date, 365) }));
+  if (S.whatifs.has("repair")) {
+    // A heating problem reported again ten days ago and still open: a repeat issue.
+    added.push(ev("maintenance_requested", { request_id: `demo_req_${S.seq + 1}`, category: "hvac", repeat_issue_flag: true },
+                  `${addDays(S.asOf, -10)}T09:00:00`));
+  }
+  if (S.whatifs.has("miss")) {
+    // The latest rent charged before this date goes unpaid: its payments are dropped
+    // and a delinquency is raised for it.
+    const charge = it.events.filter(e => e.event_type === "rent_charged" && e.lease_id === l.lease_id && e.event_timestamp < S.asOf + "T00:00:00")
+      .sort((a, b) => b.payload.due_date.localeCompare(a.payload.due_date))[0];
+    if (!charge) notes.push("No rent has been charged yet on this date, so there is no payment to miss.");
+    else {
+      const due = charge.payload.due_date, cutoff = S.asOf + "T00:00:00";
+      const paid = it.events.filter(e => e.event_type === "payment" && e.payload.due_date === due && e.resident_id === l.resident_id);
+      if (!paid.some(e => e.event_timestamp < cutoff)) notes.push(`The rent due ${nice(due)} is already unpaid on this date.`);
+      else notes.push(`The rent due ${nice(due)} is left unpaid.`);
+      paid.forEach(e => hidden.add(e.event_id));
+      added.push(ev("delinquency", { due_date: due, days_past_due: Math.max(1, Math.round((toDate(S.asOf) - toDate(due)) / DAY)),
+                                     amount_outstanding: charge.payload.amount_due }));
+    }
+  }
+  return { added, hidden, notes };
+}
+function request(withWhatifs) {
+  const it = item();
+  let events = it.events;
+  if (withWhatifs && S.whatifs.size) {
+    const { added, hidden } = whatifEvents();
+    events = it.events.filter(e => !hidden.has(e.event_id)).concat(added);
+  }
+  return { asOf: S.asOf, assumptionSetId: S.seed.assumptionSetId, lease: it.lease, unit: it.unit, events };
+}
+$("whatifs").addEventListener("click", e => {
+  const b = e.target.closest(".whatif"); if (!b) return;
+  const w = b.dataset.w;
+  if (S.whatifs.has(w)) S.whatifs.delete(w);
+  else {
+    S.whatifs.add(w);
+    if (w === "notice") S.whatifs.delete("signed");  // one or the other
+    if (w === "signed") S.whatifs.delete("notice");
+  }
+  refresh(false);
+});
+
+// ---------------------------------------------------------------- scoring
+let ticket = 0;
+async function refresh(newLease) {
+  const mine = ++ticket;
+  document.querySelectorAll(".whatif").forEach(b => b.setAttribute("aria-pressed", S.whatifs.has(b.dataset.w)));
+  $("main").classList.add("loading");
+  try {
+    const [now, base] = await Promise.all([api("POST", "/score", request(true)),
+                                           S.whatifs.size ? api("POST", "/score", request(false)) : null]);
+    if (mine !== ticket) return;
+    S.score = now; S.base = base;
+    showError("");
+    render();
+    if (newLease) trace(); else drawChart();
+  } catch (e) { if (mine === ticket) showError(e.message); }
+  finally { if (mine === ticket) $("main").classList.remove("loading"); }
+}
+const netOf = s => s.roi.retention.expectedNetOwnerValue + (s.roi.maintenance?.expectedNetOwnerValue || 0);
+const was = (changed, text) => changed ? `was ${text} <span class="chg">before your what-if</span>` : "";
+
+function render() {
+  const s = S.score, b = S.base, it = item(), l = it.lease, r = s.renewal, m = s.maintenance, a = s.action;
+  $("where").textContent = where(it);
+  $("who").textContent = `${unitName(it.unit.unit_id)} · ${it.unit.bedrooms} bed`;
+  $("lease-line").textContent = `Lease ${nice(l.start_date)} – ${nice(l.end_date)} · ${usd(l.monthly_rent)}/month · ${s.daysRemaining} days left`;
+  $("asof").textContent = nice(S.asOf);
+  $("back-today").classList.toggle("hidden", S.asOf === S.seed.asOf);
+
+  // renewal risk
+  const k = band(r.risk);
+  $("risk").innerHTML = `${r.risk}<small> / 100</small>`;
+  $("risk").style.color = `var(--${k})`;
+  $("risk-meter").style.width = r.risk + "%"; $("risk-meter").style.background = `var(--${k})`;
+  $("risk-tag").innerHTML = r.basis === "fact"
+    ? `<span class="tag t-fact" title="An event settled it, so no prediction was needed">Settled</span>`
+    : `<span class="tag t-${k}">${BAND[k]}</span>`;
+  $("risk-foot").textContent = r.basis === "fact"
+    ? (r.risk < 50 ? "The renewal is signed, so no prediction is needed." : "Notice given, so no prediction is needed.")
+    : `Predicted by the model · ${pct(r.confidence)} confidence`;
+  $("risk-was").innerHTML = was(b && b.renewal.risk !== r.risk, b?.renewal.risk);
+
+  // maintenance
+  const mk = m.level === "high" ? "high" : m.level === "medium" ? "mid" : "low";
+  $("maint").textContent = m.level === "low" ? "No concern" : issueName(m.issue);
+  $("maint").style.color = m.level === "low" ? "var(--ink)" : `var(--${mk})`;
+  $("maint-tag").innerHTML = `<span class="tag t-${mk}">${cap(m.level)}</span>`;
+  $("maint-foot").textContent = m.level === "low" ? "No open repair is overdue or urgent." : "An open repair needs attention: see Why.";
+  $("maint-was").innerHTML = was(b && b.maintenance.level !== m.level, b?.maintenance.level);
+
+  // value
+  const net = netOf(s), baseNet = b ? netOf(b) : null;
+  $("value").textContent = usd(net);
+  $("value").style.color = net < 0 ? "var(--high)" : "var(--ink)";
+  $("value-foot").textContent = a.interventionCost > 0
+    ? `Expected gain after the ${usd(a.interventionCost)} cost · ${(net / a.interventionCost).toFixed(1)}× return`
+    : "Nothing to spend, so nothing to gain or lose.";
+  $("value-was").innerHTML = was(b && Math.abs(baseNet - net) > 0.005, b ? usd(baseNet) : "");
+
+  // why
+  $("reasons").innerHTML = r.reasons.map(x => `<li>${esc(cap(x))}</li>`)
+    .concat(m.reasons.filter(x => !r.reasons.includes(x)).map(x => `<li class="m">${esc(cap(x))}</li>`)).join("")
+    || '<li class="muted">Nothing stands out.</li>';
+
+  // suggested next step
+  $("action").textContent = a.text;
+  const reward = a.steps.find(x => x.reward);
+  $("action-cost").textContent = a.interventionCost > 0
+    ? `Costs ${usd(a.interventionCost)}${reward ? `, including a ${usd(reward.reward)} reward` : ""}` : "No cost";
+  $("caution").textContent = a.caution ? `⚠ ${a.caution}` : "";
+  $("caution").classList.toggle("hidden", !a.caution);
+  const d = S.decisions[S.leaseId];
+  $("decide").innerHTML = d
+    ? `<span class="decided" style="color:var(--${d === "approved" ? "low" : "muted"})">${d === "approved" ? "✓ Approved" : "Dismissed"}</span>
+       <span class="muted" style="font-size:13px">demo only: nothing is sent</span><button class="btn" data-decide="" style="margin-left:auto">Undo</button>`
+    : `<button class="btn primary" data-decide="approved">Approve</button><button class="btn" data-decide="dismissed">Dismiss</button>
+       <span class="muted" style="font-size:13px;margin-left:4px">Nothing happens until a person approves.</span>`;
+
+  // what-if summary
+  if (b) {
+    const parts = [];
+    if (b.renewal.risk !== r.risk) parts.push(`risk ${b.renewal.risk} → <b>${r.risk}</b>`);
+    if (b.maintenance.level !== m.level) parts.push(`maintenance ${b.maintenance.level} → <b>${m.level}</b>`);
+    if (b.action.text !== a.text) parts.push(`next step becomes <b>${esc(a.text)}</b>`);
+    if (Math.abs(baseNet - net) > 0.005) parts.push(`value ${usd(baseNet)} → <b>${usd(net)}</b>`);
+    const notes = whatifEvents().notes.map(esc).join(" ");
+    const none = b.renewal.risk >= 99 && r.risk >= 99
+      ? "risk is already at its highest, so nothing visible changes."
+      : "the score and the next step stay the same on this date.";
+    $("summary").innerHTML = `${notes ? notes + " " : ""}With your what-if: ${parts.length ? parts.join(" · ") + "." : none}`;
+    $("summary").classList.remove("hidden");
+  } else $("summary").classList.add("hidden");
+
+  renderExplain();
+  renderTimeline();
+}
+$("decide").addEventListener("click", e => {
+  const v = e.target.dataset.decide; if (v === undefined) return;
+  if (v) S.decisions[S.leaseId] = v; else delete S.decisions[S.leaseId];
+  render();
+});
+$("back-today").onclick = e => { e.preventDefault(); S.asOf = S.seed.asOf; refresh(false); };
+
+// ---------------------------------------------------------------- how the value is calculated
+function used(v) { const u = {}; v.assumptionsUsed.forEach(a => u[a.name] = a.value); return u; }
+function renderExplain() {
+  const s = S.score, ret = s.roi.retention, mnt = s.roi.maintenance, u = used(ret);
+  let html = `<p class="prose">If this resident moves out, the owner loses about <b>${usd(ret.grossTurnoverCost)}</b>: ${u.vacancy_days} days of empty rent (${usd(ret.vacancyLoss)}), ${usd(u.turn_cost)} to get the unit ready and ${usd(u.leasing_cost)} to find a new resident.</p>`;
+  html += ret.action
+    ? `<p class="prose">The suggested step is assumed to lower the chance they leave by <b>${pct(u.intervention_lift)}</b>, so on average it's worth <b>${usd(ret.expectedGrossValue)}</b>. It costs <b>${usd(ret.interventionCost)}</b>, so the expected gain is <b>${usd(ret.expectedNetOwnerValue)}</b>.</p>`
+    : `<p class="prose">The suggested step doesn't reach out to the resident, so nothing is spent and there's no gain to measure.</p>`;
+  if (mnt) {
+    const mu = used(mnt);
+    html += `<p class="prose">The repair is valued separately: if it escalates it costs about <b>${usd(mnt.escalationDelta)}</b> more. Acting now prevents that ${pct(mu.escalation_prevention_probability)} of the time (worth ${usd(mnt.expectedGrossValue)}) and costs ${usd(mnt.interventionCost)}, so the expected gain is <b>${usd(mnt.expectedNetOwnerValue)}</b>.</p>`;
+  }
+  const step = s.action.steps.find(x => x.kind === "retention");
+  if (ret.action && step) {
+    html += `<div class="lift"><label for="lift">How much the step helps<small>KeyPath's assumption, not a measurement</small></label>
+      <input type="range" id="lift" min="0" max="0.2" step="0.01" value="${u.intervention_lift}">
+      <output id="lift-out">${pct(u.intervention_lift)}</output></div>
+      <p class="prose" id="lift-result">Drag to see how much the value depends on this assumption.</p>`;
+  }
+  html += `<div class="fine">These use KeyPath's illustrative assumptions (${esc(ret.assumptionSetId)}), not real costs.</div>`;
+  $("explain-body").innerHTML = html;
+  const slider = $("lift");
+  if (slider) slider.oninput = () => { $("lift-out").textContent = pct(+slider.value); liftWhatIf(+slider.value, step.code); };
+}
+const liftWhatIf = debounce(async (lift, code) => {
+  const it = item();
+  try {
+    const v = await api("POST", "/roi/retention", { assumptionSetId: S.seed.assumptionSetId, leaseId: it.lease.lease_id,
+      propertyId: it.unit.property_id, monthlyRent: it.lease.monthly_rent, action: { code, lift } });
+    const neg = v.expectedNetOwnerValue < 0;
+    $("lift-result").innerHTML = `At ${pct(lift)}, the step is worth <b>${usd(v.expectedGrossValue)}</b> and the expected gain is <b style="color:${neg ? "var(--high)" : "inherit"}">${usd(v.expectedNetOwnerValue)}</b>${neg ? ": it would cost more than it saves" : ""}.`;
+  } catch (e) { $("lift-result").textContent = e.message; }
+}, 120);
+
+// ---------------------------------------------------------------- timeline
+const GRACE_DAYS = 4;  // rent paid within 4 days of the due date counts as on time
+function describe(e) {
+  const p = e.payload || {}, due = p.due_date ? ` (due ${nice(p.due_date)})` : "";
+  switch (e.event_type) {
+    case "payment": return p.days_late > GRACE_DAYS
+      ? ["warn", `Rent paid ${p.days_late} days late${due}`] : ["good", `Rent paid on time${due}`];
+    case "payment_returned": return ["bad", `Payment bounced${due}`];
+    case "delinquency": return ["bad", `Rent overdue${p.days_past_due ? `, ${p.days_past_due} days past due` : ""}${due}`];
+    case "maintenance_requested": return ["warn", `Repair requested: ${issueName(p.category || "general").toLowerCase()}${p.repeat_issue_flag ? " (repeat issue)" : ""}`];
+    case "maintenance_completed": return ["quiet", `Repair completed: ${issueName(p.category || "general").toLowerCase()}`];
+    case "renewal_offered": return ["info", `Renewal offered at ${usd(p.offered_rent)}/month (now ${usd(p.current_rent)})`];
+    case "renewal_signed": return ["fact", "Signed the renewal"];
+    case "notice_given": return ["fact", "Gave notice to move out"];
+    case "reward_eligible": return ["good", `Earned a ${usd(p.reward_amount)} reward${p.trigger_event_type ? ` (${p.trigger_event_type.replace(/_/g, " ")})` : ""}`];
+    case "move_in": return ["quiet", "Moved in"];
+    case "move_out": return ["quiet", "Moved out"];
+    default: return ["quiet", cap(e.event_type.replace(/_/g, " "))];
+  }
+}
+function renderTimeline() {
+  const it = item(), l = it.lease, cutoff = S.asOf + "T00:00:00";
+  const events = request(true).events.filter(e => e.event_type !== "rent_charged");
+  const seen = events.filter(e => e.event_timestamp < cutoff).sort((a, b) => b.event_timestamp.localeCompare(a.event_timestamp));
+  const later = events.length - seen.length;
+  const shown = S.timelineAll ? seen : seen.slice(0, 12);
+  $("timeline").innerHTML = (shown.length ? `<ul class="tl">${shown.map(e => {
+      const [kind, text] = describe(e), demo = e.event_id.startsWith("demo_");
+      const other = e.resident_id !== l.resident_id;
+      return `<li class="${demo ? "whatif-ev" : ""}"><span class="when">${nice(e.event_timestamp.slice(0, 10))}</span>
+        <span class="dot d-${kind}"></span>
+        <span class="text">${esc(text)}${demo ? '<span class="pill">what-if</span>' : ""}${other ? '<span class="pill grey">earlier resident, same unit</span>' : ""}</span></li>`;
+    }).join("")}</ul>` : '<div class="muted">Nothing has happened yet on this date.</div>')
+    + `<div class="tl-foot">${seen.length > 12 ? `<button class="btn" id="tl-more">${S.timelineAll ? "Show fewer" : `Show all ${seen.length}`}</button>` : ""}
+       <span>${later ? `${later} later event${later === 1 ? "" : "s"} not shown: the model can't see them on ${nice(S.asOf)}.` : ""}</span></div>`;
+  const more = $("tl-more");
+  if (more) more.onclick = () => { S.timelineAll = !S.timelineAll; renderTimeline(); };
+}
+
+// ---------------------------------------------------------------- risk over the lease
+let tracePoints = [];
+async function trace() {
+  const it = item(), l = it.lease, mine = S.leaseId;
+  const dates = [];
+  for (let d = l.start_date; d <= addDays(l.end_date, 1); d = addDays(d, 30)) dates.push(d);
+  for (const d of [S.seed.asOf, S.asOf]) if (!dates.includes(d)) dates.push(d);
+  dates.sort();
+  tracePoints = [];
+  $("chart").innerHTML = '<div class="muted" style="font-size:13px;height:220px">Drawing…</div>';
+  const base = { assumptionSetId: S.seed.assumptionSetId, lease: l, unit: it.unit, events: it.events };
+  const res = await Promise.all(dates.map(d => api("POST", "/score", { ...base, asOf: d }).catch(() => null)));
+  if (mine !== S.leaseId) return;
+  tracePoints = res.map((r, i) => r && { d: dates[i], risk: r.renewal.risk, fact: r.renewal.basis === "fact" }).filter(Boolean);
+  drawChart();
+}
+function drawChart() {
+  if (!tracePoints.length) return;
+  const l = item().lease, pts = tracePoints;
+  const W = 900, H = 230, L = 36, R = 16, T = 14, B = 40;
+  const t0 = toDate(l.start_date).getTime(), t1 = toDate(addDays(l.end_date, 1)).getTime();
+  const x = d => L + (toDate(d).getTime() - t0) / (t1 - t0) * (W - L - R);
+  const y = v => T + (100 - v) / 100 * (H - T - B);
+  const zones = `<rect x="${L}" y="${y(100)}" width="${W - L - R}" height="${y(70) - y(100)}" fill="#fef3f2"/>
+                 <rect x="${L}" y="${y(70)}" width="${W - L - R}" height="${y(50) - y(70)}" fill="#fffaeb"/>`;
+  const grid = [0, 50, 70, 100].map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#eaecf0"/>
+                 <text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join("");
+  const line = `<polyline fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" points="${pts.map(p => `${x(p.d)},${y(p.risk)}`).join(" ")}"/>`;
+  const dots = pts.map(p => `<g class="pt" data-d="${p.d}"><circle cx="${x(p.d)}" cy="${y(p.risk)}" r="12" fill="transparent"/>
+      <circle cx="${x(p.d)}" cy="${y(p.risk)}" r="${p.d === S.asOf ? 6.5 : 4.5}" fill="${p.fact ? "var(--fact)" : "var(--accent)"}" stroke="#fff" stroke-width="2"/>
+      <title>${nice(p.d)}: risk ${p.risk}${p.fact ? " (settled by an event)" : ""}. Click to view this date.</title></g>`).join("");
+  const marker = S.asOf >= l.start_date
+    ? `<line x1="${x(S.asOf)}" x2="${x(S.asOf)}" y1="${T}" y2="${H - B}" stroke="var(--ink)" stroke-dasharray="3 3" opacity=".45"/>
+       <text x="${x(S.asOf)}" y="${H - B + 16}" text-anchor="middle" style="font-weight:600;fill:var(--ink)">${nice(S.asOf)}</text>` : "";
+  const ends = `<text x="${L}" y="${H - 4}">Lease start · ${nice(l.start_date)}</text><text x="${W - R}" y="${H - 4}" text-anchor="end">Lease end · ${nice(l.end_date)}</text>`;
+  $("chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Renewal risk over the lease">${zones}${grid}${line}${marker}${ends}${dots}</svg>
+    <div class="legend"><span><i style="background:var(--accent)"></i>Predicted risk</span><span><i style="background:var(--fact)"></i>Settled by an event</span>
+      <span><i style="background:#fde2df;border-radius:2px"></i>High (70+)</span><span><i style="background:#fdefc7;border-radius:2px"></i>Elevated (50–69)</span></div>`;
+  $("chart").querySelectorAll(".pt").forEach(g => g.onclick = () => { S.asOf = g.dataset.d; refresh(false); });
+}
+
+init().catch(e => showError(`Could not start the demo: ${e.message}`));
+</script>
+</body>
+</html>

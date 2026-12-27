@@ -1,0 +1,53 @@
+{
+  "assumption_set_id": "roi_demo_v1",
+  "status": "illustrative",
+  "description": "KeyPath's illustrative prototype defaults (Owner ROI Assumptions & Formula Guide, Oct 2026, section 2; Synthetic Scenarios workbook, Assumptions sheet). Not KeyPath production policy or landlord financial advice. Replace with KeyPath-approved values before any real use. Per-action values (action_assumptions) come from the Synthetic Scenarios workbook: lift S02 6%, S03 8%, S09 5%, S10 4% (also used for outreach actions the sheet does not price); reward $25 (S03, S09); escalation $1,200 at 25% (S04) and $800 at 30% (S08).",
+  "monthly_rent": "1800",
+  "vacancy_days": "30",
+  "day_count_days": "30",
+  "turn_cost": "1500",
+  "leasing_cost": "750",
+  "other_turnover_costs": "0",
+  "retention_incentive": "50",
+  "incremental_program_cost": "5",
+  "intervention_lift": "0.08",
+  "escalation_prevention_probability": "0.20",
+  "maintenance_intervention_cost": "50",
+  "action_assumptions": {
+    "send_renewal_offer": {
+      "intervention_lift": "0.06",
+      "retention_incentive": "0"
+    },
+    "supportive_check_in_renewal": {
+      "intervention_lift": "0.08",
+      "retention_incentive": "25"
+    },
+    "supportive_check_in": {
+      "intervention_lift": "0.04",
+      "retention_incentive": "0"
+    },
+    "review_and_outreach": {
+      "intervention_lift": "0.04",
+      "retention_incentive": "0"
+    },
+    "renewal_check_in_reward": {
+      "intervention_lift": "0.05",
+      "retention_incentive": "25"
+    },
+    "renewal_check_in": {
+      "intervention_lift": "0.04",
+      "retention_incentive": "0"
+    },
+    "escalate_maintenance": {
+      "cost_if_escalated": "1200",
+      "cost_if_prompt": "0",
+      "escalation_prevention_probability": "0.25"
+    },
+    "resolve_maintenance": {
+      "cost_if_escalated": "800",
+      "cost_if_prompt": "0",
+      "escalation_prevention_probability": "0.30"
+    }
+  },
+  "property_overrides": {}
+}

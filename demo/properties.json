@@ -1,0 +1,32 @@
+[
+  {
+    "property_id": "prop_001",
+    "name": "Oak Place",
+    "city": "Memphis",
+    "state": "TN"
+  },
+  {
+    "property_id": "prop_002",
+    "name": "Willow Commons",
+    "city": "Memphis",
+    "state": "TN"
+  },
+  {
+    "property_id": "prop_003",
+    "name": "Cedar Apartments",
+    "city": "Columbus",
+    "state": "OH"
+  },
+  {
+    "property_id": "prop_004",
+    "name": "Maple Place",
+    "city": "Columbus",
+    "state": "OH"
+  },
+  {
+    "property_id": "prop_005",
+    "name": "Maple Apartments",
+    "city": "St. Louis",
+    "state": "MO"
+  }
+]

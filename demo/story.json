@@ -1,0 +1,557 @@
+{
+ "turnover": {
+  "assumptionSetId": "roi_demo_v1",
+  "monthlyRent": 1800.0,
+  "parts": [
+   {
+    "label": "30 days empty (no rent)",
+    "amount": 1800.0
+   },
+   {
+    "label": "Cleaning and repairs",
+    "amount": 1500.0
+   },
+   {
+    "label": "Finding a new resident",
+    "amount": 750.0
+   }
+  ],
+  "total": 4050.0
+ },
+ "data": {
+  "properties": 60,
+  "units": 2612,
+  "residents": 3771,
+  "leases": 5224,
+  "renewed": 1783,
+  "notRenewed": 1459,
+  "events": 193817,
+  "first": "2024-01",
+  "last": "2025-12",
+  "eventsByType": [
+   {
+    "type": "payment",
+    "label": "Rent paid",
+    "count": 62716
+   },
+   {
+    "type": "rent_charged",
+    "label": "Rent charged",
+    "count": 59096
+   },
+   {
+    "type": "reward_eligible",
+    "label": "Reward earned",
+    "count": 23468
+   },
+   {
+    "type": "maintenance_requested",
+    "label": "Repair requested",
+    "count": 11933
+   },
+   {
+    "type": "maintenance_completed",
+    "label": "Repair finished",
+    "count": 11768
+   },
+   {
+    "type": "delinquency",
+    "label": "Rent 15+ days overdue",
+    "count": 9195
+   },
+   {
+    "type": "renewal_offered",
+    "label": "Renewal offer sent",
+    "count": 4704
+   },
+   {
+    "type": "move_in",
+    "label": "Moved in",
+    "count": 3771
+   },
+   {
+    "type": "renewal_signed",
+    "label": "Renewal signed",
+    "count": 2616
+   },
+   {
+    "type": "notice_given",
+    "label": "Notice to move out",
+    "count": 1813
+   },
+   {
+    "type": "move_out",
+    "label": "Moved out",
+    "count": 1459
+   },
+   {
+    "type": "payment_returned",
+    "label": "Payment bounced",
+    "count": 1278
+   }
+  ]
+ },
+ "examples": {
+  "stayed": {
+   "leaseId": "lease_00024",
+   "unitId": "unit_00009",
+   "propertyId": "prop_001",
+   "monthlyRent": 971.11,
+   "start": "2026-05-01",
+   "end": "2027-04-30",
+   "outcome": "renewed",
+   "months": [
+    {
+     "month": "2026-05",
+     "rent": "on_time",
+     "daysLate": 2,
+     "notes": [],
+     "reward": true
+    },
+    {
+     "month": "2026-06",
+     "rent": "on_time",
+     "daysLate": 2,
+     "notes": [],
+     "reward": true
+    },
+    {
+     "month": "2026-07",
+     "rent": "on_time",
+     "daysLate": 3,
+     "notes": [],
+     "reward": true
+    },
+    {
+     "month": "2026-08",
+     "rent": "on_time",
+     "daysLate": 4,
+     "notes": [],
+     "reward": true
+    },
+    {
+     "month": "2026-09",
+     "rent": "on_time",
+     "daysLate": 2,
+     "notes": [],
+     "reward": true
+    },
+    {
+     "month": "2026-10",
+     "rent": "on_time",
+     "daysLate": 1,
+     "notes": [],
+     "reward": true
+    },
+    {
+     "month": "2026-11",
+     "rent": "on_time",
+     "daysLate": 0,
+     "notes": [
+      "Asked for a repair: plumbing"
+     ],
+     "reward": true
+    },
+    {
+     "month": "2026-12",
+     "rent": "on_time",
+     "daysLate": 4,
+     "notes": [
+      "Repair fixed (plumbing) after 4 days"
+     ],
+     "reward": true
+    },
+    {
+     "month": "2027-01",
+     "rent": "on_time",
+     "daysLate": 3,
+     "notes": [
+      "Renewal offer sent 117 days before the end (+0% rent)",
+      "Signed the renewal"
+     ],
+     "reward": true
+    },
+    {
+     "month": "2027-02",
+     "rent": "on_time",
+     "daysLate": 3,
+     "notes": [],
+     "reward": true
+    },
+    {
+     "month": "2027-03",
+     "rent": "on_time",
+     "daysLate": 4,
+     "notes": [],
+     "reward": true
+    },
+    {
+     "month": "2027-04",
+     "rent": "on_time",
+     "daysLate": 3,
+     "notes": [],
+     "reward": true
+    }
+   ],
+   "risk": [
+    {
+     "daysBeforeEnd": 270,
+     "date": "2026-08-03",
+     "risk": 31,
+     "basis": "model"
+    },
+    {
+     "daysBeforeEnd": 180,
+     "date": "2026-11-01",
+     "risk": 18,
+     "basis": "model"
+    },
+    {
+     "daysBeforeEnd": 120,
+     "date": "2026-12-31",
+     "risk": 21,
+     "basis": "model"
+    },
+    {
+     "daysBeforeEnd": 90,
+     "date": "2027-01-30",
+     "risk": 5,
+     "basis": "fact"
+    },
+    {
+     "daysBeforeEnd": 60,
+     "date": "2027-03-01",
+     "risk": 5,
+     "basis": "fact"
+    },
+    {
+     "daysBeforeEnd": 30,
+     "date": "2027-03-31",
+     "risk": 5,
+     "basis": "fact"
+    }
+   ]
+  },
+  "left": {
+   "leaseId": "lease_00010",
+   "unitId": "unit_00004",
+   "propertyId": "prop_001",
+   "monthlyRent": 1130.66,
+   "start": "2026-04-01",
+   "end": "2027-03-31",
+   "outcome": "left",
+   "months": [
+    {
+     "month": "2026-04",
+     "rent": "on_time",
+     "daysLate": 4,
+     "notes": [],
+     "reward": false
+    },
+    {
+     "month": "2026-05",
+     "rent": "on_time",
+     "daysLate": 0,
+     "notes": [],
+     "reward": false
+    },
+    {
+     "month": "2026-06",
+     "rent": "on_time",
+     "daysLate": 3,
+     "notes": [],
+     "reward": false
+    },
+    {
+     "month": "2026-07",
+     "rent": "on_time",
+     "daysLate": 2,
+     "notes": [
+      "Asked for a repair: appliance",
+      "Repair fixed (appliance) after 8 days"
+     ],
+     "reward": false
+    },
+    {
+     "month": "2026-08",
+     "rent": "on_time",
+     "daysLate": 4,
+     "notes": [
+      "Asked for a repair: appliance (same problem again)",
+      "Repair fixed (appliance) after 5 days"
+     ],
+     "reward": false
+    },
+    {
+     "month": "2026-09",
+     "rent": "overdue",
+     "daysLate": 17,
+     "notes": [
+      "Asked for a repair: plumbing",
+      "Repair fixed (plumbing) after 17 days"
+     ],
+     "reward": false
+    },
+    {
+     "month": "2026-10",
+     "rent": "overdue",
+     "daysLate": 30,
+     "notes": [],
+     "reward": false
+    },
+    {
+     "month": "2026-11",
+     "rent": "on_time",
+     "daysLate": 0,
+     "notes": [],
+     "reward": false
+    },
+    {
+     "month": "2026-12",
+     "rent": "on_time",
+     "daysLate": 1,
+     "notes": [
+      "Renewal offer sent 113 days before the end (+2% rent)"
+     ],
+     "reward": false
+    },
+    {
+     "month": "2027-01",
+     "rent": "on_time",
+     "daysLate": 4,
+     "notes": [],
+     "reward": false
+    },
+    {
+     "month": "2027-02",
+     "rent": "on_time",
+     "daysLate": 2,
+     "notes": [
+      "Gave notice to move out"
+     ],
+     "reward": false
+    },
+    {
+     "month": "2027-03",
+     "rent": "on_time",
+     "daysLate": 0,
+     "notes": [],
+     "reward": false
+    }
+   ],
+   "risk": [
+    {
+     "daysBeforeEnd": 270,
+     "date": "2026-07-04",
+     "risk": 37,
+     "basis": "model"
+    },
+    {
+     "daysBeforeEnd": 180,
+     "date": "2026-10-02",
+     "risk": 60,
+     "basis": "model"
+    },
+    {
+     "daysBeforeEnd": 120,
+     "date": "2026-12-01",
+     "risk": 60,
+     "basis": "model"
+    },
+    {
+     "daysBeforeEnd": 90,
+     "date": "2026-12-31",
+     "risk": 70,
+     "basis": "model"
+    },
+    {
+     "daysBeforeEnd": 60,
+     "date": "2027-01-30",
+     "risk": 95,
+     "basis": "model"
+    },
+    {
+     "daysBeforeEnd": 30,
+     "date": "2027-03-01",
+     "risk": 95,
+     "basis": "fact"
+    }
+   ]
+  }
+ },
+ "renewal": {
+  "leases": 3242,
+  "leasesNotRenewed": 1459,
+  "rows": 24329,
+  "snapshotDays": [
+   270,
+   180,
+   150,
+   120,
+   105,
+   90,
+   75,
+   60,
+   45,
+   35
+  ],
+  "auc": 0.7467,
+  "topDecileLift": 1.7973,
+  "aucByDays": [
+   {
+    "days": 270,
+    "auc": 0.6481
+   },
+   {
+    "days": 180,
+    "auc": 0.6963
+   },
+   {
+    "days": 150,
+    "auc": 0.7017
+   },
+   {
+    "days": 120,
+    "auc": 0.7092
+   },
+   {
+    "days": 105,
+    "auc": 0.7168
+   },
+   {
+    "days": 90,
+    "auc": 0.7261
+   },
+   {
+    "days": 75,
+    "auc": 0.7706
+   },
+   {
+    "days": 60,
+    "auc": 0.8321
+   },
+   {
+    "days": 45,
+    "auc": 0.9117
+   },
+   {
+    "days": 35,
+    "auc": 0.9108
+   }
+  ],
+  "calibration": [
+   {
+    "predicted": 0.2394,
+    "observed": 0.2452
+   },
+   {
+    "predicted": 0.3642,
+    "observed": 0.3681
+   },
+   {
+    "predicted": 0.4831,
+    "observed": 0.492
+   },
+   {
+    "predicted": 0.6359,
+    "observed": 0.6252
+   },
+   {
+    "predicted": 0.8598,
+    "observed": 0.8526
+   }
+  ],
+  "importance": [
+   {
+    "key": "renewal_stage",
+    "label": "Lease end is near and no renewal yet",
+    "weight": 0.4802,
+    "effect": "raises"
+   },
+   {
+    "key": "on_time_payment_rate_6m",
+    "label": "Pays rent on time",
+    "weight": 0.372,
+    "effect": "lowers"
+   },
+   {
+    "key": "avg_days_to_complete",
+    "label": "Repairs take long to fix",
+    "weight": 0.2237,
+    "effect": "raises"
+   },
+   {
+    "key": "reward_eligible_event_count_90d",
+    "label": "Earns rewards",
+    "weight": 0.1921,
+    "effect": "lowers"
+   },
+   {
+    "key": "earlier_late_rate_this_lease",
+    "label": "Paid late earlier in the lease",
+    "weight": 0.1893,
+    "effect": "raises"
+   },
+   {
+    "key": "returned_payment_count_6m",
+    "label": "Bounced payments",
+    "weight": 0.1095,
+    "effect": "raises"
+   },
+   {
+    "key": "delinquency_flag",
+    "label": "Rent overdue",
+    "weight": 0.0973,
+    "effect": "raises"
+   },
+   {
+    "key": "rent_to_market_ratio",
+    "label": "Rent above market rent",
+    "weight": 0.0842,
+    "effect": "raises"
+   }
+  ]
+ },
+ "maintenance": {
+  "rows": 11768,
+  "labelCounts": {
+   "low": 3655,
+   "medium": 4146,
+   "high": 2825,
+   "emergency": 1142
+  },
+  "urgentAuc": 0.6871,
+  "accuracy": 0.3897,
+  "majorityAccuracy": 0.3523,
+  "urgentByCategory": [
+   {
+    "category": "electrical",
+    "chance": 0.417
+   },
+   {
+    "category": "hvac",
+    "chance": 0.406
+   },
+   {
+    "category": "plumbing",
+    "chance": 0.363
+   },
+   {
+    "category": "pest",
+    "chance": 0.202
+   },
+   {
+    "category": "appliance",
+    "chance": 0.177
+   },
+   {
+    "category": "other",
+    "chance": 0.105
+   }
+  ],
+  "repeat": {
+   "no": 0.296,
+   "yes": 0.447
+  }
+ }
+}

@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KeyPath · How it works</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --ink: #17202a; --muted: #5d6b7a; --line: #e3e7ec; --grid: #edf0f3;
+    --accent: #2f5bd3; --accent-soft: #e9effc;
+    --raise: #c2410c; --raise-soft: #fdeee6; --lower: #2f5bd3; --lower-soft: #e9effc;
+    --good: #2e7d4f; --good-soft: #e8f4ec; --warn: #b26a00; --warn-soft: #fdf3e1; --bad: #c0392b; --bad-soft: #fbeceb;
+    --fact: #6a4fb3; --fact-soft: #f0ecfa;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+  body { margin: 0; font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+         color: var(--ink); background: var(--bg); }
+  a { color: var(--accent); }
+  header { position: sticky; top: 0; z-index: 5; background: rgba(255,255,255,.95); backdrop-filter: blur(6px);
+           border-bottom: 1px solid var(--line); padding: 10px 28px; display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+  .brand { font-weight: 750; font-size: 18px; letter-spacing: .5px; }
+  .brand small { font-weight: 400; font-size: 13px; color: var(--muted); letter-spacing: 0; margin-left: 8px; }
+  .steps { display: flex; gap: 4px; margin-left: auto; flex-wrap: wrap; }
+  .steps a { text-decoration: none; color: var(--muted); padding: 6px 12px; border-radius: 999px; font-size: 14px; }
+  .steps a b { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
+               background: var(--grid); color: var(--muted); font-size: 12px; margin-right: 6px; }
+  .steps a.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .steps a.on b { background: var(--accent); color: #fff; }
+  main { max-width: 1080px; margin: 0 auto; padding: 10px 24px 80px; }
+  section.chapter { padding: 56px 0 24px; border-bottom: 1px solid var(--line); }
+  section.chapter:last-of-type { border-bottom: 0; }
+  .eyebrow { color: var(--accent); font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; }
+  h1 { font-size: 34px; line-height: 1.2; margin: 6px 0 12px; letter-spacing: -.3px; }
+  h2 { font-size: 21px; margin: 34px 0 6px; }
+  .lead { font-size: 18px; color: #34414e; max-width: 760px; margin: 0 0 20px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 13px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .num { font-variant-numeric: tabular-nums; }
+  .banner { padding: 12px 16px; border-radius: var(--radius); margin: 16px 0; background: var(--warn-soft); color: var(--warn); }
+  .hidden { display: none !important; }
+
+  /* 1. problem */
+  .cost { display: flex; height: 54px; gap: 2px; margin: 14px 0 8px; }
+  .cost div { border-radius: 4px; color: #fff; font-weight: 650; display: flex; align-items: center; padding: 0 12px;
+              font-size: 15px; white-space: nowrap; overflow: hidden; }
+  .cost-labels { display: flex; gap: 2px; }
+  .cost-labels div { font-size: 13px; color: var(--muted); padding: 0 2px; }
+  .flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 10px; }
+  .flow .box { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+  .flow .box:not(:last-child)::after { content: "→"; position: absolute; right: -7px; top: 50%; transform: translate(50%, -50%);
+                                       color: var(--accent); font-size: 20px; font-weight: 700; z-index: 1; }
+  .flow .ico { font-size: 26px; }
+  .flow h3 { font-size: 16px; margin: 6px 0 4px; }
+  .flow p { margin: 0; font-size: 14px; color: var(--muted); }
+
+  /* 2. data */
+  .tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin: 6px 0 22px; }
+  .tile { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+  .tile .v { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .tile .k { color: var(--muted); font-size: 14px; }
+  .hbar { display: grid; grid-template-columns: 170px 1fr 70px; gap: 10px; align-items: center; margin: 5px 0; font-size: 14px; }
+  .hbar .track { height: 14px; position: relative; }
+  .hbar .track i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0 4px 4px 0; background: var(--accent); min-width: 2px; }
+  .hbar .val { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .rules li { margin: 6px 0; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 650; }
+  .t-raise { background: var(--raise-soft); color: var(--raise); }
+  .t-lower { background: var(--lower-soft); color: var(--lower); }
+  .t-good { background: var(--good-soft); color: var(--good); }
+  .t-bad { background: var(--bad-soft); color: var(--bad); }
+  .t-fact { background: var(--fact-soft); color: var(--fact); }
+  .t-neutral { background: var(--grid); color: var(--muted); }
+
+  .person { margin-top: 14px; }
+  .person .who { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .person .who b { font-size: 17px; }
+  .months { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; }
+  .m { border-radius: 6px; padding: 6px 2px 4px; text-align: center; font-size: 12px; cursor: default; border: 2px solid transparent; }
+  .m .mo { color: var(--muted); }
+  .m .st { font-weight: 700; font-size: 15px; }
+  .m .ev { min-height: 34px; font-size: 12px; line-height: 17px; word-break: break-all; }
+  .m.on_time { background: var(--good-soft); color: var(--good); }
+  .m.late { background: var(--warn-soft); color: var(--warn); }
+  .m.overdue, .m.bounced, .m.unpaid { background: var(--bad-soft); color: var(--bad); }
+  .m:hover { border-color: var(--ink); }
+  .story { margin: 10px 0 0; padding-left: 18px; font-size: 14px; }
+  .story li { margin: 2px 0; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin-top: 10px; }
+  .legend span::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; background: var(--c); }
+
+  /* 3. training */
+  .snap { position: relative; height: 72px; margin: 18px 10px 4px; }
+  .snap .lease { position: absolute; left: 0; right: 90px; top: 26px; height: 10px; background: var(--accent-soft); border-radius: 5px; }
+  .snap .dot { position: absolute; top: 22px; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: var(--accent);
+               border: 3px solid var(--panel); }
+  .snap .lab { position: absolute; top: 46px; font-size: 11px; color: var(--muted); transform: translateX(-50%); white-space: nowrap; }
+  .snap .camera { position: absolute; top: 0; font-size: 12px; color: var(--accent); transform: translateX(-50%); }
+  .snap .end { position: absolute; right: 0; top: 14px; width: 84px; text-align: center; font-size: 13px; font-weight: 650;
+               background: var(--fact-soft); color: var(--fact); border-radius: 8px; padding: 6px 4px; }
+  .div-row { display: grid; grid-template-columns: 260px 1fr 1fr 110px; gap: 0; align-items: center; margin: 6px 0; font-size: 15px; }
+  .div-row .l { padding-right: 12px; }
+  .div-row .left { display: flex; justify-content: flex-end; border-right: 2px solid var(--muted); height: 22px; align-items: center; }
+  .div-row .right { display: flex; justify-content: flex-start; height: 22px; align-items: center; }
+  .div-row .left i { height: 16px; border-radius: 4px 0 0 4px; background: var(--lower); margin-right: 2px; }
+  .div-row .right i { height: 16px; border-radius: 0 4px 4px 0; background: var(--raise); margin-left: 2px; }
+  .div-row .e { padding-left: 12px; font-size: 13px; }
+  .div-head { display: grid; grid-template-columns: 260px 1fr 1fr 110px; font-size: 13px; color: var(--muted); }
+  .div-head span:nth-child(2) { text-align: right; padding-right: 10px; }
+  .div-head span:nth-child(3) { padding-left: 10px; }
+  .hero { display: flex; gap: 22px; align-items: center; }
+  .hero .big { font-size: 64px; font-weight: 750; color: var(--accent); line-height: 1; font-variant-numeric: tabular-nums; }
+  .vbars { display: flex; gap: 6px; height: 180px; position: relative; margin: 30px 0 0 0; }
+  .vbars .b { flex: 1; height: 100%; position: relative; }
+  .vbars .b i { position: absolute; bottom: 0; left: 15%; width: 70%; background: var(--accent); border-radius: 4px 4px 0 0; display: block; }
+  .vbars .b .v { position: absolute; left: 0; right: 0; text-align: center; font-size: 12px; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .vbars .coin { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--muted); pointer-events: none; }
+  .vbars .coin span { position: absolute; left: 0; top: 2px; font-size: 12px; color: var(--muted); background: var(--panel); padding: 0 4px; }
+  .vlabels { display: flex; gap: 6px; border-top: 1px solid var(--muted); padding-top: 4px; }
+  .vlabels span { flex: 1; text-align: center; font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .cal { display: grid; grid-template-columns: 175px 1fr; gap: 8px; align-items: center; margin: 7px 0; font-size: 14px; }
+  .cal .pair div { height: 9px; border-radius: 0 4px 4px 0; margin: 2px 0; }
+  .chart-legend { display: flex; gap: 16px; font-size: 13px; color: var(--muted); margin: 6px 0; flex-wrap: wrap; }
+  .chart-legend span::before { content: ""; display: inline-block; width: 14px; height: 3px; margin-right: 6px; vertical-align: 4px; background: var(--c); }
+  svg text { font-family: inherit; }
+
+  /* 4. check */
+  table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; font-size: 14px; }
+  th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 10px 12px; border-bottom: 1px solid var(--line); background: #fafbfc; }
+  td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  .ok { color: var(--good); font-weight: 750; }
+  .bad { color: var(--bad); font-weight: 750; }
+  .score { font-size: 64px; font-weight: 750; color: var(--good); line-height: 1; }
+
+  /* 5. result */
+  .cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; }
+  .card.you { border: 2px solid var(--fact); }
+  .card .top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+  .card .pct { font-size: 34px; font-weight: 750; line-height: 1; font-variant-numeric: tabular-nums; }
+  .card .why { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+  .card .why span { background: var(--grid); border-radius: 6px; padding: 2px 8px; font-size: 13px; }
+  .card .do { border-top: 1px solid var(--line); padding-top: 10px; display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+  .card .gain { color: var(--good); font-weight: 700; white-space: nowrap; }
+  .human { display: flex; gap: 10px; align-items: center; background: var(--accent-soft); color: var(--accent); border-radius: var(--radius);
+           padding: 12px 16px; margin: 18px 0; font-size: 15px; }
+  footer { color: var(--muted); font-size: 13px; margin-top: 30px; }
+  @media (max-width: 900px) {
+    .grid2, .grid3, .cards, .flow { grid-template-columns: 1fr; }
+    .tiles { grid-template-columns: repeat(2, 1fr); }
+    .flow .box::after { display: none; }
+    .div-row, .div-head { grid-template-columns: 150px 1fr 1fr 80px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">KeyPath<small>Resident Retention &amp; NOI Intelligence Engine · a WashU GDG prototype</small></div>
+  <nav class="steps" id="steps">
+    <a href="#problem"><b>1</b>The problem</a>
+    <a href="#data"><b>2</b>The data</a>
+    <a href="#training"><b>3</b>Training</a>
+    <a href="#check"><b>4</b>Checking</a>
+    <a href="#result"><b>5</b>The result</a>
+  </nav>
+</header>
+
+<main>
+  <div id="error" class="banner hidden"></div>
+
+  <!-- 1 -->
+  <section class="chapter" id="problem">
+    <div class="eyebrow">Step 1 · The problem</div>
+    <h1 id="p-title">When a resident moves out, the owner loses thousands of dollars.</h1>
+    <p class="lead">Many move-outs could be prevented if staff knew early who is unhappy, but nobody can watch
+      every lease. KeyPath's app already records what residents do. The retention engine turns that into an early warning
+      and a suggested next step.</p>
+    <div class="panel">
+      <b>What one move-out costs the owner</b> <span class="muted small" id="p-note"></span>
+      <div class="cost" id="p-cost"></div>
+      <div class="cost-labels" id="p-cost-labels"></div>
+    </div>
+    <h2>What the engine does</h2>
+    <div class="flow">
+      <div class="box"><div class="ico">📱</div><h3>1. Resident activity</h3>
+        <p>Rent payments, repair requests, rewards and renewal offers, as recorded by the KeyPath app.</p></div>
+      <div class="box"><div class="ico">🧠</div><h3>2. Two prediction models</h3>
+        <p>Who might not renew their lease? Which open repair is urgent?</p></div>
+      <div class="box"><div class="ico">💡</div><h3>3. A suggested action</h3>
+        <p>With its cost and the money it is expected to save, e.g. send a renewal offer.</p></div>
+      <div class="box"><div class="ico">✅</div><h3>4. A person decides</h3>
+        <p>Nothing happens automatically. Staff approve or reject every suggestion.</p></div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="chapter" id="data">
+    <div class="eyebrow">Step 2 · The data</div>
+    <h1>Real resident records are private, so we built a simulator.</h1>
+    <p class="lead">It creates apartment buildings and lets residents live in them month by month: they pay rent
+      (sometimes late), ask for repairs, earn rewards, and at the end of each lease decide to renew or move out.
+      Every action is saved as an event, in the same format as KeyPath's app.</p>
+    <div class="tiles" id="d-tiles"></div>
+    <div class="grid2">
+      <div class="panel">
+        <b>What the simulator recorded</b>
+        <div class="muted small" style="margin-bottom:8px">Number of events of each kind</div>
+        <div id="d-events"></div>
+      </div>
+      <div class="panel">
+        <b>The simulator's hidden rules</b>
+        <div class="muted small">How each resident decides to stay or leave</div>
+        <ul class="rules" style="padding-left:18px">
+          <li><span class="tag t-raise">more likely to leave</span> after late or bounced rent, an unpaid balance,
+            slow repairs, a big rent increase, rent above the market, or a late (or missing) renewal offer</li>
+          <li><span class="tag t-lower">more likely to stay</span> when they earn rewards for paying on time</li>
+          <li><span class="tag t-neutral">plus chance</span> random life events nobody can see</li>
+        </ul>
+        <p style="margin-bottom:0"><b>The model is never told these rules.</b> It only sees the events, and has to
+          discover the patterns by itself. That is how we can check it learned the right things.</p>
+      </div>
+    </div>
+
+    <h2>Two residents from the simulation</h2>
+    <p class="muted" style="margin-top:0">One year of each lease, month by month. Hover a month for details.</p>
+    <div class="grid2" id="d-people"></div>
+    <div class="legend">
+      <span style="--c:var(--good)">rent paid on time ✓</span>
+      <span style="--c:var(--warn)">paid late</span>
+      <span style="--c:var(--bad)">15+ days overdue or bounced !</span>
+      <span style="--c:transparent">★ reward · 🔧 repair · ✉ renewal offer · ✍ signed · 🚪 notice to leave</span>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="chapter" id="training">
+    <div class="eyebrow">Step 3 · Training</div>
+    <h1 id="t-title">The model learned to spot leavers from past leases.</h1>
+    <p class="lead" id="t-lead"></p>
+    <div class="panel">
+      <b>How one finished lease becomes training examples</b>
+      <div class="snap" id="t-snap"></div>
+      <div class="muted small">At each 📷 we keep only what was known that day, and pair it with how the lease ended.
+        The model learns which patterns come before a move-out.</div>
+    </div>
+
+    <h2>What it learned matters most</h2>
+    <p class="muted" style="margin-top:0">How much each signal moves a resident's risk, on average. It matches the simulator's hidden rules.</p>
+    <div class="panel">
+      <div class="div-head"><span></span><span>lowers the risk</span><span>raises the risk</span><span></span></div>
+      <div id="t-importance"></div>
+    </div>
+
+    <h2>How good is it?</h2>
+    <p class="muted" style="margin-top:0">Always tested on residents the model did not learn from.</p>
+    <div class="grid2">
+      <div class="panel">
+        <div class="hero"><div class="big" id="t-auc"></div>
+          <div>Show it one resident who left and one who stayed: it gives the one who left the higher risk
+            <b id="t-auc2"></b> of the time. Guessing would get 50%.</div></div>
+        <div class="vbars" id="t-bydays"></div>
+        <div class="vlabels" id="t-bydays-l"></div>
+        <div class="muted small" style="margin-top:6px">It gets sharper as the end of the lease gets closer.
+          (Time left before the lease ends.)</div>
+      </div>
+      <div class="panel">
+        <b>Its percentages can be trusted</b>
+        <div class="muted small" style="margin-bottom:8px">Residents grouped by the risk it gave them, and the share who really left</div>
+        <div id="t-cal"></div>
+        <div class="chart-legend"><span style="--c:var(--muted)">risk the model gave</span><span style="--c:var(--accent)">share who actually left</span></div>
+      </div>
+    </div>
+
+    <h2>Back to our two residents</h2>
+    <p class="muted" style="margin-top:0" id="t-people-lead">The risk the model gave each of them as their lease end got closer.</p>
+    <div class="panel">
+      <div class="chart-legend" id="t-line-legend"></div>
+      <div id="t-line"></div>
+    </div>
+
+    <h2>A second model rates repair requests</h2>
+    <div class="grid2">
+      <div class="panel">
+        <p style="margin-top:0" id="t-m-lead"></p>
+        <div id="t-m-cats"></div>
+      </div>
+      <div class="panel">
+        <p style="margin-top:0">A repair that keeps coming back is more likely to be urgent:</p>
+        <div id="t-m-repeat"></div>
+        <p class="small muted" id="t-m-quality"></p>
+        <p class="small muted" style="margin-bottom:0">When a request is open longer than expected, the engine flags it,
+          and suggests fixing it before it gets worse and costs more.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="chapter" id="check">
+    <div class="eyebrow">Step 4 · Checking</div>
+    <h1 id="c-title">KeyPath gave us 10 test cases with their expected answers.</h1>
+    <p class="lead">Each case describes one resident, like "Recurring HVAC issue". We run it through the engine and compare
+      the suggested action, its cost, how urgent the repair is, and the dollar value with KeyPath's answer sheet.</p>
+    <div class="hero panel" style="margin-bottom:16px"><div class="score" id="c-score">…</div>
+      <div><b>cases match KeyPath's answers</b><div class="muted small" id="c-note"></div></div></div>
+    <table>
+      <thead><tr><th>Case</th><th>KeyPath expects</th><th>The engine suggests</th><th style="text-align:right">Value to owner</th><th>Match</th></tr></thead>
+      <tbody id="c-rows"><tr><td colspan="5" class="muted">Loading…</td></tr></tbody>
+    </table>
+  </section>
+
+  <!-- 5 -->
+  <section class="chapter" id="result">
+    <div class="eyebrow">Step 5 · The result</div>
+    <h1>What a property manager sees.</h1>
+    <p class="lead" id="r-lead">A simulated portfolio the model has never seen, scored live by the trained models.</p>
+    <div class="tiles" id="r-tiles" style="grid-template-columns:repeat(4,1fr)"></div>
+    <h2>Residents who need attention</h2>
+    <p class="muted" style="margin-top:0">Each one comes with the reasons and a suggested step. Recognise the first one?</p>
+    <div class="cards" id="r-cards"></div>
+    <div class="human">✅ <span><b>A person approves every action.</b> The engine suggests; staff decide. Nothing is sent automatically.</span></div>
+    <p>Want every resident, with the full math behind each number?
+      <a href="/demo/worklist.html">Open the staff worklist →</a> · <a href="/demo/lab.html">Try the live demo →</a></p>
+    <footer>All data is synthetic: no real residents. Dollar values use KeyPath's illustrative assumptions
+      (<span id="r-assumptions">roi_demo_v1</span>), not measured results.</footer>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const usd0 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+const n0 = new Intl.NumberFormat("en-US");
+const pct = x => `${Math.round(x * 100)}%`;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const state = { story: null, properties: {}, request: null };
+
+async function api(path, body) {
+  const res = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(`${path}: ${res.status} ${typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail ?? data)}`);
+  return data;
+}
+function showError(msg) { const e = $("error"); e.textContent = msg; e.classList.remove("hidden"); }
+function propName(id) { const p = state.properties[id]; return p ? `${p.name}, ${p.city}` : id; }
+function unitName(id) { return `Unit ${Number(String(id).replace(/\D/g, ""))}`; }
+function monthName(ym) { const [y, m] = ym.split("-"); return `${MONTHS[Number(m) - 1]} ${y}`; }
+function riskColor(r) { return r >= 70 ? "var(--bad)" : r >= 50 ? "var(--warn)" : "var(--good)"; }
+function daysText(d) { return d >= 60 ? `${+(d / 30).toFixed(1)} months` : `${d} days`; }
+
+/* 1. The problem */
+function renderProblem(t) {
+  $("p-title").textContent = `When a resident moves out, the owner loses about ${usd0.format(t.total)}.`;
+  $("p-note").textContent = `KeyPath's example numbers, for a ${usd0.format(t.monthlyRent)}/month apartment`;
+  const colors = ["#c2410c", "#d9733f", "#e8a07a", "#f0c0a5"];
+  $("p-cost").innerHTML = t.parts.map((p, i) => `<div style="flex:${p.amount};background:${colors[i]}" title="${esc(p.label)}: ${usd0.format(p.amount)}">${usd0.format(p.amount)}</div>`).join("");
+  $("p-cost-labels").innerHTML = t.parts.map(p => `<div style="flex:${p.amount}">${esc(p.label)}</div>`).join("");
+}
+
+/* 2. The data */
+function renderData(d) {
+  const tiles = [[d.properties, "apartment buildings"], [d.units, "apartments"], [d.residents, "residents"],
+                 [d.events, "recorded events"], [`${monthName(d.first).slice(-4)}–${monthName(d.last).slice(-4)}`, "two years of history"]];
+  $("d-tiles").innerHTML = tiles.map(([v, k]) => `<div class="tile"><div class="v">${typeof v === "number" ? n0.format(v) : esc(v)}</div><div class="k">${k}</div></div>`).join("");
+  const max = Math.max(...d.eventsByType.map(e => e.count));
+  $("d-events").innerHTML = d.eventsByType.map(e => `<div class="hbar" title="${esc(e.label)}: ${n0.format(e.count)}">
+    <span>${esc(e.label)}</span><span class="track"><i style="width:${e.count / max * 100}%"></i></span><span class="val">${n0.format(e.count)}</span></div>`).join("");
+}
+
+const RENT_SYMBOL = { on_time: "✓", late: "late", overdue: "!", bounced: "!", unpaid: "!" };
+const RENT_TEXT = { on_time: "Rent paid on time", late: "Rent paid late", overdue: "Rent 15+ days overdue", bounced: "Payment bounced", unpaid: "Rent not paid" };
+function icons(notes, reward) {
+  let s = reward ? "★" : "";
+  for (const n of notes) {
+    if (n.startsWith("Asked for a repair")) s += "🔧";
+    else if (n.startsWith("Renewal offer")) s += "✉";
+    else if (n.startsWith("Signed")) s += "✍";
+    else if (n.startsWith("Gave notice")) s += "🚪";
+  }
+  return s;
+}
+function personCard(ex, kind) {
+  const stayed = ex.outcome === "renewed";
+  const months = ex.months.map(m => {
+    const late = m.rent !== "on_time" && m.daysLate ? ` (${m.daysLate} days after the due date)` : "";
+    const tip = [`${monthName(m.month)}: ${RENT_TEXT[m.rent]}${late}`, ...(m.reward ? ["Earned a reward"] : []), ...m.notes].join("\n");
+    return `<div class="m ${m.rent}" title="${esc(tip)}"><div class="mo">${MONTHS[Number(m.month.slice(5)) - 1]}</div>
+      <div class="st">${RENT_SYMBOL[m.rent]}</div><div class="ev">${icons(m.notes, m.reward)}</div></div>`;
+  }).join("");
+  const late = ex.months.filter(m => m.rent !== "on_time").length;
+  const rewards = ex.months.filter(m => m.reward).length;
+  const story = [
+    late ? `Rent was late or overdue in <b>${late}</b> of 12 months` : "Paid rent on time <b>every month</b>",
+    rewards ? `Earned a reward in <b>${rewards}</b> of 12 months` : "Never earned a reward",
+    ...ex.months.flatMap(m => m.notes.filter(n => !n.startsWith("Asked for")).map(n => `${monthName(m.month)}: ${esc(n)}`)),
+  ];
+  return `<div class="panel person"><div class="who"><b>${kind}</b>
+      <span class="tag ${stayed ? "t-good" : "t-bad"}">${stayed ? "renewed the lease" : "moved out"}</span>
+      <span class="muted small">${unitName(ex.unitId)} · ${esc(propName(ex.propertyId))} · ${usd0.format(ex.monthlyRent)}/month</span></div>
+    <div class="months">${months}</div>
+    <ul class="story">${story.map(s => `<li>${s}</li>`).join("")}</ul></div>`;
+}
+function renderPeople(ex) {
+  $("d-people").innerHTML = personCard(ex.stayed, "Resident A") + personCard(ex.left, "Resident B");
+}
+
+/* 3. Training */
+function renderTraining(r, m, ex) {
+  $("t-title").textContent = `The model learned to spot leavers from ${n0.format(r.leases)} past leases.`;
+  $("t-lead").innerHTML = `For every finished lease in the simulation we know how it ended: <b>${n0.format(r.leasesNotRenewed)}</b> residents moved out
+    and <b>${n0.format(r.leases - r.leasesNotRenewed)}</b> renewed. We look at each lease at ${r.snapshotDays.length} moments before it ended
+    and ask: knowing only what was known that day, did this resident leave? That gives <b>${n0.format(r.rows)}</b> examples to learn from.`;
+  const days = r.snapshotDays, LABELLED = [270, 180, 90, 35];
+  const x = d => (1 - d / 365) * 100;  // on a one-year lease
+  $("t-snap").innerHTML = `<div class="lease"></div>
+    <div class="lab" style="left:0;transform:none">lease starts</div>` +
+    days.map((d, i) => `<span class="camera" style="left:calc(${x(d)}% * (100% - 90px) / 100%)">📷</span>
+      <span class="dot" style="left:calc(${x(d)}% * (100% - 90px) / 100%)" title="${d} days before the end"></span>
+      ${LABELLED.includes(d) ? `<span class="lab" style="left:calc(${x(d)}% * (100% - 90px) / 100%)">${daysText(d)} before</span>` : ""}`).join("") +
+    `<div class="end">renewed<br>or left?</div>`;
+
+  const maxW = Math.max(...r.importance.map(i => i.weight));
+  $("t-importance").innerHTML = r.importance.map(i => {
+    const w = `${i.weight / maxW * 100}%`, raises = i.effect === "raises";
+    return `<div class="div-row" title="${esc(i.label)}: average push ${i.weight.toFixed(2)}">
+      <span class="l">${esc(i.label)}</span>
+      <span class="left">${raises ? "" : `<i style="width:${w}"></i>`}</span>
+      <span class="right">${raises ? `<i style="width:${w}"></i>` : ""}</span>
+      <span class="e"><span class="tag ${raises ? "t-raise" : "t-lower"}">${raises ? "↑ riskier" : "↓ safer"}</span></span></div>`;
+  }).join("");
+
+  $("t-auc").textContent = pct(r.auc);
+  $("t-auc2").textContent = pct(r.auc);
+  $("t-bydays").innerHTML = r.aucByDays.map(b => `<div class="b" title="${daysText(b.days)} before the end: right ${pct(b.auc)} of the time">
+      <span class="v" style="bottom:calc(${b.auc * 100}% + 2px)">${pct(b.auc)}</span><i style="height:${b.auc * 100}%"></i></div>`).join("") +
+    `<div class="coin" style="bottom:50%"><span>coin flip 50%</span></div>`;
+  $("t-bydays-l").innerHTML = r.aucByDays.map(b => `<span>${daysText(b.days).replace(" months", " mo").replace(" days", "d")}</span>`).join("");
+
+  $("t-cal").innerHTML = r.calibration.map(c => `<div class="cal" title="Model said ${pct(c.predicted)}; ${pct(c.observed)} actually left">
+      <span>said <b>${pct(c.predicted)}</b> → <b style="color:var(--accent)">${pct(c.observed)}</b> left</span>
+      <span class="pair"><div style="width:${c.predicted * 100}%;background:var(--muted)"></div><div style="width:${c.observed * 100}%;background:var(--accent)"></div></span></div>`).join("");
+
+  renderRiskLines(ex);
+
+  const total = Object.values(m.labelCounts).reduce((a, b) => a + b, 0);
+  $("t-m-lead").innerHTML = `It learned from <b>${n0.format(total)}</b> finished repairs. For a new request it estimates the chance that it is
+    <b>urgent</b> (high or emergency), so the worst problems get fixed first.`;
+  const maxC = Math.max(...m.urgentByCategory.map(c => c.chance));
+  const label = c => ({ hvac: "Heating / AC", pest: "Pests", other: "Other" }[c] || c[0].toUpperCase() + c.slice(1));
+  $("t-m-cats").innerHTML = m.urgentByCategory.map(c => `<div class="hbar" style="grid-template-columns:110px 1fr 50px" title="${label(c.category)}: ${pct(c.chance)} chance of being urgent">
+      <span>${label(c.category)}</span><span class="track"><i style="width:${c.chance / maxC * 100}%"></i></span><span class="val">${pct(c.chance)}</span></div>`).join("");
+  $("t-m-repeat").innerHTML = [["First time", m.repeat.no], ["Same problem again", m.repeat.yes]].map(([k, v]) =>
+    `<div class="hbar" style="grid-template-columns:150px 1fr 50px"><span>${k}</span><span class="track"><i style="width:${v * 100 / m.repeat.yes}%"></i></span><span class="val">${pct(v)}</span></div>`).join("");
+  $("t-m-quality").textContent = `Shown one urgent and one routine request, it picks the urgent one ${pct(m.urgentAuc)} of the time (guessing: 50%). Urgency is noisy, so the engine uses it together with how long a request has been open.`;
+}
+
+function renderRiskLines(ex) {
+  const series = [{ ex: ex.stayed, name: "Resident A (renewed)", color: "var(--lower)", below: true },
+                  { ex: ex.left, name: "Resident B (moved out)", color: "var(--raise)" }];
+  const W = 900, H = 260, L = 44, R = 170, T = 20, B = 40;
+  const days = [...new Set(series.flatMap(s => s.ex.risk.map(p => p.daysBeforeEnd)))].sort((a, b) => b - a);
+  const xs = d => L + (days[0] - d) / (days[0] - days[days.length - 1]) * (W - L - R);
+  const ys = r => T + (1 - r / 100) * (H - T - B);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Renewal risk over time for two residents">`;
+  for (const g of [0, 25, 50, 75, 100]) svg += `<line x1="${L}" x2="${W - R}" y1="${ys(g)}" y2="${ys(g)}" stroke="var(--grid)"/>
+      <text x="${L - 8}" y="${ys(g) + 4}" font-size="12" fill="var(--muted)" text-anchor="end">${g}%</text>`;
+  for (const d of days) svg += `<text x="${xs(d)}" y="${H - 10}" font-size="12" fill="var(--muted)" text-anchor="middle">${daysText(d)} left</text>`;
+  for (const s of series) {
+    const pts = s.ex.risk;
+    svg += `<polyline fill="none" stroke="${s.color}" stroke-width="2.5" points="${pts.map(p => `${xs(p.daysBeforeEnd)},${ys(p.risk)}`).join(" ")}"/>`;
+    for (const p of pts) {
+      const fact = p.basis === "fact";
+      const tip = `${s.name}, ${daysText(p.daysBeforeEnd)} before the end: ${p.risk}%` + (fact ? (s.ex.outcome === "renewed" ? " (renewal signed: a fact, not a guess)" : " (gave notice: a fact, not a guess)") : "");
+      svg += `<circle cx="${xs(p.daysBeforeEnd)}" cy="${ys(p.risk)}" r="${fact ? 6 : 5}" fill="${fact ? "var(--panel)" : s.color}" stroke="${fact ? s.color : "var(--panel)"}" stroke-width="2.5"><title>${esc(tip)}</title></circle>
+        <text x="${xs(p.daysBeforeEnd)}" y="${s.below ? ys(p.risk) + 21 : ys(p.risk) - 11}" font-size="12" fill="var(--ink)" text-anchor="middle">${p.risk}</text>`;
+    }
+    const last = pts[pts.length - 1];
+    svg += `<text x="${xs(last.daysBeforeEnd) + 14}" y="${ys(last.risk) + 4}" font-size="13" fill="var(--ink)" font-weight="600">${esc(s.name)}</text>`;
+  }
+  $("t-line").innerHTML = svg + "</svg>";
+  $("t-line-legend").innerHTML = series.map(s => `<span style="--c:${s.color}">${esc(s.name)}</span>`).join("") +
+    `<span style="--c:transparent">○ hollow dot = already decided (signed or gave notice), not a prediction</span>`;
+  const b = ex.left.risk.filter(p => p.basis === "model");
+  $("t-people-lead").innerHTML = `These two leases were never used for training. Resident B's risk climbed from <b>${b[0].risk}%</b> to
+    <b>${b[b.length - 1].risk}%</b> as late rent and slow repairs piled up, months before they gave notice. That is the window where staff can still act.`;
+}
+
+/* 4. Checking */
+async function renderCheck() {
+  const d = await api("/scenarios");
+  $("c-score").textContent = `${d.matched}/${d.total}`;
+  $("c-title").textContent = `KeyPath gave us ${d.total} test cases with their expected answers. We match ${d.matched === d.total ? "all " + d.total : d.matched}.`;
+  $("c-note").textContent = "Checked exactly: the suggested action, its cost, the repair urgency and the dollar value. KeyPath's risk percentages are only examples, so those are compared loosely.";
+  $("c-rows").innerHTML = d.scenarios.map(s => {
+    const e = s.expected, a = s.actual;
+    const net = a.retention.net + a.maintenance.net;
+    return `<tr><td><b>${esc(s.name)}</b><div class="muted small">${s.id} · ${s.inputs.leaseDaysRemaining} days left on the lease</div></td>
+      <td>${esc(e.action)}<div class="muted small">cost ${usd0.format(e.interventionCost)}</div></td>
+      <td>${esc(a.action)}<div class="muted small">cost ${usd0.format(a.interventionCost)}</div></td>
+      <td style="text-align:right" class="num">${net ? "+" + usd0.format(net) : "—"}</td>
+      <td>${s.match ? '<span class="ok">✓</span>' : '<span class="bad">✗</span>'}</td></tr>`;
+  }).join("");
+}
+
+/* 5. The result */
+async function renderResult() {
+  const req = state.request;
+  const p = await api("/portfolio", req);
+  const rows = p.leases, t = p.totals;
+  const date = new Date(req.asOf + "T00:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+  $("r-lead").innerHTML = `<b>${date}</b> · ${new Set(rows.map(r => r.propertyId)).size} buildings · ${rows.length} residents.
+    A separate simulated portfolio the model has never seen, scored live just now by the trained models.`;
+  $("r-assumptions").textContent = p.assumptionSetId;
+  const leaving = rows.filter(r => r.risk >= 50 && r.basis === "model").length;
+  const repairs = rows.filter(r => r.maintenanceLevel !== "low").length;
+  const tiles = [[leaving, "residents may not renew (risk 50% or more)"], [repairs, "repairs need attention"],
+                 [usd0.format(t.combined.interventionCost), "total cost of the suggested actions"],
+                 ["+" + usd0.format(t.combined.expectedNetOwnerValue), "expected savings for the owner, after costs"]];
+  $("r-tiles").innerHTML = tiles.map(([v, k]) => `<div class="tile"><div class="v">${esc(v)}</div><div class="k">${k}</div></div>`).join("");
+
+  const b = state.story.examples.left.leaseId;  // Resident B from step 2, first when in the portfolio
+  const attention = [...rows.filter(r => r.leaseId === b),
+                     ...rows.filter(r => r.leaseId !== b && ((r.risk >= 50 && r.basis === "model") || r.maintenanceLevel !== "low"))].slice(0, 8);
+  const scored = await Promise.all(attention.map(r => {
+    const item = req.leases.find(i => i.lease.lease_id === r.leaseId);
+    return api("/score", { asOf: req.asOf, assumptionSetId: req.assumptionSetId, ...item });
+  }));
+  const remember = { [state.story.examples.left.leaseId]: "Resident B from step 2", [state.story.examples.stayed.leaseId]: "Resident A from step 2" };
+  $("r-cards").innerHTML = scored.map(s => {
+    const r = s.renewal, m = s.maintenance, a = s.action;
+    const net = Number(s.roi.retention?.expectedNetOwnerValue ?? 0) + Number(s.roi.maintenance?.expectedNetOwnerValue ?? 0);
+    const cost = a.interventionCost;
+    const reasons = [...r.reasons, ...m.reasons.filter(x => !r.reasons.includes(x))];
+    const you = remember[s.leaseId];
+    return `<div class="card ${you ? "you" : ""}">
+      ${you ? `<div class="tag t-fact" style="margin-bottom:8px">${esc(you)}: the engine flags them months before they gave notice</div>` : ""}
+      <div class="top"><div><b>${unitName(s.unitId)}</b> · ${esc(propName(s.propertyId))}
+          <div class="muted small">lease ends in ${s.daysRemaining} days · ${usd0.format(item(s).lease.monthly_rent)}/month</div></div>
+        <div style="text-align:right"><div class="pct" style="color:${riskColor(r.risk)}">${r.risk}%</div><div class="muted small">chance of not renewing</div></div></div>
+      ${m.level !== "low" ? `<div style="margin-top:8px"><span class="tag ${m.level === "high" ? "t-bad" : "t-raise"}">🔧 ${esc(m.level)} repair risk${m.issue ? " · " + esc(m.issue === "hvac" ? "HVAC" : m.issue) : ""}</span></div>` : ""}
+      <div class="why">${reasons.map(x => `<span>${esc(x)}</span>`).join("")}</div>
+      <div class="do"><div><span class="muted small">Suggested</span><br><b>${esc(a.text)}</b> <span class="muted">(${usd0.format(cost)})</span></div>
+        <div class="gain" title="Expected savings for the owner, after the cost">${net > 0 ? "+" + usd0.format(net) : "—"}</div></div>
+      ${a.caution ? `<div class="small" style="color:var(--warn);margin-top:6px">⚠ ${esc(a.caution)}</div>` : ""}
+    </div>`;
+  }).join("");
+}
+function item(s) { return state.request.leases.find(i => i.lease.lease_id === s.leaseId); }
+
+/* Step highlight while scrolling */
+function trackSteps() {
+  const links = [...document.querySelectorAll("#steps a")];
+  const obs = new IntersectionObserver(entries => entries.forEach(e => {
+    if (e.isIntersecting) links.forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + e.target.id));
+  }), { rootMargin: "-40% 0px -55% 0px" });
+  document.querySelectorAll("section.chapter").forEach(s => obs.observe(s));
+}
+
+async function init() {
+  trackSteps();
+  try {
+    const [story, props, req] = await Promise.all([api("/demo/story.json"), api("/demo/properties.json"), api("/demo/portfolio.json")]);
+    state.story = story; state.request = req;
+    props.forEach(p => state.properties[p.property_id] = p);
+    renderProblem(story.turnover);
+    renderData(story.data);
+    renderPeople(story.examples);
+    renderTraining(story.renewal, story.maintenance, story.examples);
+  } catch (e) { showError(`Could not load the demo files: ${e.message}`); return; }
+  try {
+    const health = await api("/health");
+    if (!health.modelsLoaded) throw new Error("the models are not loaded. Run `python -m training.train`, then restart the server.");
+    await Promise.all([renderCheck(), renderResult()]);
+  } catch (e) { showError(`Steps 4 and 5 need the API: ${e.message}`); }
+}
+init();
+</script>
+</body>
+</html>
